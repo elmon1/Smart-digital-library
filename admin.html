@@ -50,7 +50,15 @@ document.addEventListener("DOMContentLoaded",async()=>{
       document.querySelectorAll("[data-inv-del]").forEach(b=>b.onclick=async()=>{try{await adminCall("/api/admin/invites/"+b.dataset.invDel,{method:"DELETE"});await loadSocialAdmin()}catch(e){showToast(e.message)}});
     }catch(e){document.getElementById("invList").innerHTML='<p class="muted">'+esc(e.message)+'</p>'}
     try{const users=await adminCall("/api/admin/users",{method:"GET"});
-      document.getElementById("usersList").innerHTML=users.length?users.map(u=>'<p><strong>'+esc(u.name)+'</strong> ('+esc(u.email)+') — '+(u.role==="admin"?"👑 أدمن":u.role==="assistant-admin"?"🛡️ أدمن مساعد":"قارئ")+' / '+esc(u.status)+(u.status==="pending"?' <button class="btn small" type="button" data-approve="'+u.id+'">موافقة</button> <button class="btn ghost small" type="button" data-reject="'+u.id+'">رفض</button>':'')+'</p>').join(""):'<p class="muted">لا يوجد مستخدمون بعد.</p>';
+      const permLabels={invites:"إنشاء الدعوات",approveUsers:"الموافقة على الحسابات",moderateChat:"رقابة الشات",manageBooks:"إدارة الكتب والمزامنة"};
+      document.getElementById("usersList").innerHTML=users.length?users.map(u=>{
+        let row='<p><strong>'+esc(u.name)+'</strong> ('+esc(u.email)+') — '+(u.role==="admin"?"👑 أدمن":u.role==="assistant-admin"?"🛡️ أدمن مساعد":"قارئ")+' / '+esc(u.status);
+        if(u.status==="pending")row+=' <button class="btn small" type="button" data-approve="'+u.id+'">موافقة</button> <button class="btn ghost small" type="button" data-reject="'+u.id+'">رفض</button>';
+        if(u.role==="assistant-admin"&&u.permissions){
+          row+='<br><span class="muted">الصلاحيات:</span> '+Object.keys(permLabels).map(p=>'<label style="display:inline-block;margin-inline-end:10px"><input type="checkbox" data-perm="'+p+'" data-user="'+u.id+'"'+(u.permissions[p]?" checked":"")+'> '+permLabels[p]+'</label>').join("");
+        }
+        return row+'</p>'}).join(""):'<p class="muted">لا يوجد مستخدمون بعد.</p>';
+      document.querySelectorAll("[data-perm]").forEach(cb=>cb.onchange=async()=>{try{const patch={};patch[cb.dataset.perm]=cb.checked;await adminCall("/api/admin/users/"+cb.dataset.user+"/permissions",{method:"POST",body:JSON.stringify({permissions:patch})});showToast("تم تحديث الصلاحية.")}catch(e){showToast(e.message);cb.checked=!cb.checked}});
       document.querySelectorAll("[data-approve]").forEach(b=>b.onclick=async()=>{try{await adminCall("/api/admin/users/"+b.dataset.approve+"/approve",{method:"POST",body:"{}"});await loadSocialAdmin()}catch(e){showToast(e.message)}});
       document.querySelectorAll("[data-reject]").forEach(b=>b.onclick=async()=>{try{await adminCall("/api/admin/users/"+b.dataset.reject+"/reject",{method:"POST",body:"{}"});await loadSocialAdmin()}catch(e){showToast(e.message)}});
     }catch(e){document.getElementById("usersList").innerHTML='<p class="muted">'+esc(e.message)+'</p>'}
