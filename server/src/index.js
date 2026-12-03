@@ -37,6 +37,9 @@ const gemini = require('./gemini');
 const { requireAdmin } = require('./auth');
 const filesRouter = require('./files');
 const uploadRouter = require('./upload');
+const accountsRouter = require('./accounts');
+const socialRouter = require('./social');
+const progressRouter = require('./progress');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -109,6 +112,15 @@ app.use(filesRouter);
 
 // Book upload to Drive (see upload.js).
 app.use(uploadRouter);
+
+// Accounts, invites, approvals (see accounts.js).
+app.use(accountsRouter);
+
+// Chat room (see social.js).
+app.use(socialRouter);
+
+// Daily tasks, achievements, bookmarks, reading progress (see progress.js).
+app.use(progressRouter);
 
 // --- Librarian ------------------------------------------------------------
 
