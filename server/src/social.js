@@ -53,8 +53,22 @@ function extFor(mimeType) {
   return { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' }[mimeType] || '.bin';
 }
 
-function publicMessage(msg, data) {
+function publicMessage(msg, data, idxMap) {
   const book = msg.bookId ? db.getBookById(msg.bookId) : null;
+  // seenBy: how many OTHER users have loaded the chat past this message
+  // (their last-seen message sorts at or after this one). Drives the ✓✓
+  // "read" ticks in the WhatsApp-style chat.
+  let seenBy = 0;
+  if (idxMap && data.chatSeen) {
+    const myIdx = idxMap.get(String(msg.id));
+    if (myIdx !== undefined) {
+      for (const [uid, rec] of Object.entries(data.chatSeen)) {
+        if (uid === String(msg.userId)) continue;
+        const seenIdx = idxMap.get(String(rec && rec.lastId));
+        if (seenIdx !== undefined && seenIdx >= myIdx) seenBy += 1;
+      }
+    }
+  }
   return {
     id: msg.id,
     userId: msg.userId,
@@ -63,6 +77,7 @@ function publicMessage(msg, data) {
     bookId: msg.bookId || null,
     bookTitle: book ? book.title : null,
     imageId: msg.imageId || null,
+    seenBy,
     status: msg.status,
     createdAt: msg.createdAt,
   };
@@ -88,7 +103,27 @@ router.get('/api/chat/messages', requireApprovedUser, (req, res) => {
   const isAdmin = req.user.role === 'admin';
   const all = (data.chatMessages || []).slice(-100);
   const visible = isAdmin ? all : all.filter((m) => m.status === 'approved');
-  return res.json(visible.map((m) => publicMessage(m, data)));
+  const idxMap = new Map(visible.map((m, i) => [String(m.id), i]));
+  return res.json(visible.map((m) => publicMessage(m, data, idxMap)));
+});
+
+// --- Read receipts ("seen") -------------------------------------------------
+// The client reports the last message id it displayed; the server counts,
+// per message, how many other users have seen past it. Own messages then
+// show ✓ (sent) or ✓✓ blue (seen) in the chat UI.
+
+router.post('/api/chat/seen', requireApprovedUser, (req, res) => {
+  try {
+    const { lastId } = req.body || {};
+    if (!lastId) return res.status(400).json({ error: 'Field "lastId" is required.' });
+    const data = req.appData;
+    data.chatSeen = data.chatSeen || {};
+    data.chatSeen[req.user.id] = { lastId: String(lastId), at: new Date().toISOString() };
+    writeAppData(data);
+    return res.json({ ok: true });
+  } catch (err) {
+    return next(err);
+  }
 });
 
 router.post('/api/chat/messages', requireApprovedUser, (req, res, next) => {
