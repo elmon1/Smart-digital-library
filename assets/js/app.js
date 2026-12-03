@@ -40,6 +40,9 @@ if(upBtn){
     const file=input.files&&input.files[0];if(!file)return;
     if(!/\.pdf$/i.test(file.name)){showToast("الملف لازم يكون PDF.");input.value="";return}
     const cat=(prompt("التصنيف (اسم المجلد على Drive)؟","رعب")||"").trim()||"رعب";
+    showToast("جارٍ إيقاظ الخادم…");
+    const awake=typeof wakeBackend==="function"?await wakeBackend():true;
+    if(!awake){showToast("الخادم غير متصل حالياً — تأكد من الإنترنت وحاول مجدداً.");input.value="";return}
     showToast("جارٍ رفع «"+file.name+"» إلى Drive…");
     try{
       const fd=new FormData();fd.append("file",file);fd.append("category",cat);
@@ -53,3 +56,16 @@ if(upBtn){
   };
 }})})();
 function siteName(){return lsGet("sdl_site_settings",{}).name||"المكتبة الرقمية الذكية"}
+// Wake the free backend (Render sleeps after ~15 min idle): poll /api/health
+// until it answers, up to ~75s. Used before uploads, sync, and librarian
+// calls so the first request after a sleep doesn't fail on a cold start.
+async function wakeBackend(timeoutMs){
+  if(typeof apiUrl!=="function"||!window.SDL_API_BASE)return false;
+  const end=Date.now()+(timeoutMs||75000);
+  while(Date.now()<end){
+    try{const r=await fetch(apiUrl("/api/health"));if(r.ok)return true}catch(e){}
+    await new Promise(res=>setTimeout(res,2500));
+  }
+  return false;
+}
+window.wakeBackend=wakeBackend;
