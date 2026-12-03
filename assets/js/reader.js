@@ -1,0 +1,59 @@
+// Reader — PDF.js via CDN, with honest empty state when the backend file is unavailable.
+let pdfDoc=null,curPage=1,scale=1.2,totalPages=0,bookId=null,night=true;
+function qs(k){return new URLSearchParams(location.search).get(k)}
+function lastKey(id){return "sdl_last_page_"+id}
+async function initReader(){
+  await loadBooks(); bookId=qs("id"); const book=BOOKS.find(b=>b.id===bookId);
+  const titleEl=document.getElementById("readerTitle");
+  if(!book){document.getElementById("readerEmpty").hidden=false;document.getElementById("readerEmpty").innerHTML="<h2>كتاب غير موجود</h2><p>الرابط لا يشير إلى كتاب من الكتب الخمسة في المكتبة. <a href='books.html'>تصفح كل الكتب</a></p>";return}
+  titleEl.textContent=book.title+" — "+(book.author||"مؤلف غير معروف");
+  document.getElementById("bookLink").href="book.html?id="+book.id;
+  const saved=parseInt(localStorage.getItem(lastKey(bookId))||"1",10); curPage=isNaN(saved)?1:saved;
+  document.getElementById("jumpInput").value=curPage;
+  try{
+    if(typeof pdfjsLib==="undefined") throw new Error("PDF.js لم يُحمّل");
+    pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const url="/api/books/"+bookId+"/file";
+    const task=pdfjsLib.getDocument(url); pdfDoc=await task.promise; totalPages=pdfDoc.numPages;
+    document.getElementById("totalPages").textContent=totalPages;
+    document.getElementById("readerEmpty").hidden=true;
+    document.getElementById("readerControls").hidden=false;
+    try{const outline=await pdfDoc.getOutline(); if(outline&&outline.length){const toc=document.getElementById("tocList");document.getElementById("tocBox").hidden=false;toc.innerHTML="";const walk=(items,depth)=>{items.forEach(it=>{const li=document.createElement("li");li.style.paddingInlineStart=(depth*14)+"px";const btn=document.createElement("button");btn.type="button";btn.textContent=it.title;btn.onclick=async()=>{try{const d=await pdfDoc.getDestination(it.dest);const ref=d[0];const idx=await pdfDoc.getPageIndex(ref);renderPage(idx+1)}catch(e){}};li.appendChild(btn);toc.appendChild(li);if(it.items&&it.items.length)walk(it.items,depth+1)})};walk(outline,0)}}catch(e){}
+    incRead(bookId); logHistory(bookId,curPage);
+    renderPage(Math.min(curPage,totalPages));
+  }catch(e){
+    document.getElementById("readerEmpty").hidden=false;
+    document.getElementById("readerEmpty").innerHTML=`<h2>الملف غير متاح حالياً</h2><p>القارئ جاهز، لكن ملف PDF يُبثّ من الخادم الخلفي عبر <code>/api/books/${esc(bookId)}/file</code>، والخادم غير شغال حالياً أو الملف غير متاح بعد. شغّل الخادم ثم أعد تحميل الصفحة — لن نعرض قارئاً وهمياً.</p><p class="muted">الكتاب: ${esc(book.title)} • الحجم: ${fmtSize(book.sizeBytes)} • الصيغة: PDF</p><p><a class="btn" href="book.html?id=${esc(bookId)}">عودة لصفحة الكتاب</a></p>`;
+    document.getElementById("readerControls").hidden=true;
+  }
+}
+async function renderPage(n){
+  if(!pdfDoc)return; n=Math.max(1,Math.min(totalPages,n)); curPage=n;
+  const page=await pdfDoc.getPage(n); const vp=page.getViewport({scale});
+  const c=document.getElementById("pdfCanvas"); c.width=vp.width; c.height=vp.height;
+  await page.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+  document.getElementById("pageLabel").textContent=`صفحة ${n} من ${totalPages}`;
+  document.getElementById("jumpInput").value=n;
+  localStorage.setItem(lastKey(bookId),String(n)); logHistory(bookId,n);
+  document.getElementById("continueNote").textContent=`تم حفظ موضعك: صفحة ${n} — ستعود إليها من الرئيسية.`;
+}
+function setMode(nightMode){night=nightMode;document.getElementById("pdfWrap").style.filter=night?"invert(0.92) hue-rotate(180deg)":"none";document.getElementById("modeLabel").textContent=night?"وضع ليلي":"وضع نهاري"}
+async function findInPdf(q){
+  const out=document.getElementById("findResults"); if(!pdfDoc||!q.trim()){out.innerHTML="";return}
+  out.innerHTML="جارٍ البحث داخل الملف…"; const hits=[];
+  for(let i=1;i<=totalPages;i++){const p=await pdfDoc.getPage(i);const t=await p.getTextContent();const txt=t.items.map(x=>x.str).join(" ");if(normAr(txt).includes(normAr(q)))hits.push(i)}
+  out.innerHTML=hits.length?`وجدنا «${esc(q)}» في الصفحات: `+hits.map(p=>`<button class="btn ghost small" type="button" onclick="renderPage(${p})">${p}</button>`).join(" "):"لم نجد النص داخل هذا الملف.";
+}
+document.addEventListener("DOMContentLoaded",()=>{
+  initReader();
+  document.getElementById("zoomIn").onclick=()=>{scale=Math.min(3,scale+0.2);renderPage(curPage)};
+  document.getElementById("zoomOut").onclick=()=>{scale=Math.max(0.5,scale-0.2);renderPage(curPage)};
+  document.getElementById("fitWidth").onclick=()=>{scale=1.0;renderPage(curPage)};
+  document.getElementById("prevPage").onclick=()=>renderPage(curPage-1);
+  document.getElementById("nextPage").onclick=()=>renderPage(curPage+1);
+  document.getElementById("jumpBtn").onclick=()=>renderPage(parseInt(document.getElementById("jumpInput").value,10)||1);
+  document.getElementById("modeBtn").onclick=()=>setMode(!night);
+  document.getElementById("padBtn").onclick=()=>{const w=document.getElementById("pdfWrap");const cur=parseInt(getComputedStyle(w).getPropertyValue("--pad")||"24",10);w.style.setProperty("--pad",(cur>=48?8:cur+16)+"px")};
+  document.getElementById("fsBtn").onclick=()=>{const el=document.getElementById("pdfWrap");document.fullscreenElement?document.exitFullscreen():el.requestFullscreen&&el.requestFullscreen()};
+  document.getElementById("findBtn").onclick=()=>findInPdf(document.getElementById("findInput").value);
+});
