@@ -48,6 +48,20 @@ const SUPPORTED_MIME_TYPES = new Set(['application/pdf']);
 let driveClient = null;
 
 function buildAuth() {
+  // Service account: GOOGLE_SERVICE_ACCOUNT_JSON may be a file path,
+  // or the raw JSON key contents (useful on hosts like Render where
+  // secrets are env vars, not files). GOOGLE_SERVICE_ACCOUNT_JSON_CONTENT
+  // (raw JSON) is also accepted.
+  const rawJson =
+    process.env.GOOGLE_SERVICE_ACCOUNT_JSON_CONTENT ||
+    (process.env.GOOGLE_SERVICE_ACCOUNT_JSON &&
+    String(process.env.GOOGLE_SERVICE_ACCOUNT_JSON).trim().startsWith('{')
+      ? process.env.GOOGLE_SERVICE_ACCOUNT_JSON
+      : null);
+  if (rawJson) {
+    const credentials = JSON.parse(rawJson);
+    return new google.auth.GoogleAuth({ credentials, scopes: SCOPES });
+  }
   const serviceAccountPath = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
   if (serviceAccountPath) {
     if (!fs.existsSync(serviceAccountPath)) {
