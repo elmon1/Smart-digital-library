@@ -3,14 +3,14 @@
 /**
  * drive.js — Google Drive sync (googleapis).
  *
- * Auth (service account first, OAuth fallback):
- *   1. Service account: GOOGLE_SERVICE_ACCOUNT_JSON = path to a service-
- *      account JSON key file. The file itself is NEVER committed; only its
- *      path is configured. The service account must have at least Viewer
- *      access to DRIVE_ROOT_FOLDER_ID (share the folder with it).
- *   2. OAuth: GOOGLE_OAUTH_CLIENT_ID / GOOGLE_OAUTH_CLIENT_SECRET /
- *      GOOGLE_OAUTH_REFRESH_TOKEN. Used only when no service-account path
- *      is configured.
+ * Auth (OAuth first, service account fallback):
+ *   1. OAuth: GOOGLE_OAUTH_CLIENT_ID / GOOGLE_OAUTH_CLIENT_SECRET /
+ *      GOOGLE_OAUTH_REFRESH_TOKEN (the library owner's account). Used
+ *      whenever configured, because uploads must be owned by the owner:
+ *      a service account owns what it creates and has no storage quota,
+ *      so uploads fail with 403 under the service account.
+ *   2. Service account: GOOGLE_SERVICE_ACCOUNT_JSON = path to a service-
+ *      account JSON key file. Reads work fine; uploads do not.
  * If neither is configured, sync throws a clear error (it never crashes
  * the server at startup — the rest of the API keeps serving local data).
  *
@@ -48,6 +48,21 @@ const SUPPORTED_MIME_TYPES = new Set(['application/pdf']);
 let driveClient = null;
 
 function buildAuth() {
+  // OAuth FIRST when configured: uploads must be owned by the library
+  // owner's account. A service account owns the files it creates and has
+  // NO storage quota, so every upload fails with 403 ("Service Accounts
+  // do not have storage quota"). With the owner's OAuth refresh token the
+  // files are owned by the owner and count against their quota — uploads
+  // work. Reads work under either credential.
+  const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_OAUTH_CLIENT_SECRET;
+  const refreshToken = process.env.GOOGLE_OAUTH_REFRESH_TOKEN;
+  if (clientId && clientSecret && refreshToken) {
+    const oauth2 = new google.auth.OAuth2(clientId, clientSecret);
+    oauth2.setCredentials({ refresh_token: refreshToken });
+    return oauth2;
+  }
+
   // Service account: GOOGLE_SERVICE_ACCOUNT_JSON may be a file path,
   // or the raw JSON key contents (useful on hosts like Render where
   // secrets are env vars, not files). GOOGLE_SERVICE_ACCOUNT_JSON_CONTENT
@@ -71,15 +86,6 @@ function buildAuth() {
     }
     const keyFile = serviceAccountPath;
     return new google.auth.GoogleAuth({ keyFile, scopes: SCOPES });
-  }
-
-  const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_OAUTH_CLIENT_SECRET;
-  const refreshToken = process.env.GOOGLE_OAUTH_REFRESH_TOKEN;
-  if (clientId && clientSecret && refreshToken) {
-    const oauth2 = new google.auth.OAuth2(clientId, clientSecret);
-    oauth2.setCredentials({ refresh_token: refreshToken });
-    return oauth2;
   }
 
   throw new Error(
