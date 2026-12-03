@@ -8,7 +8,10 @@ async function initReader(){
   if(!book){document.getElementById("readerEmpty").hidden=false;document.getElementById("readerEmpty").innerHTML="<h2>كتاب غير موجود</h2><p>الرابط لا يشير إلى كتاب من الكتب الخمسة في المكتبة. <a href='books.html'>تصفح كل الكتب</a></p>";return}
   titleEl.textContent=book.title+" — "+(book.author||"مؤلف غير معروف");
   document.getElementById("bookLink").href="book.html?id="+book.id;
-  const saved=parseInt(localStorage.getItem(lastKey(bookId))||"1",10); curPage=isNaN(saved)?1:saved;
+  const saved=parseInt(localStorage.getItem(lastKey(bookId))||"1",10);
+  const jumpPage=parseInt(qs("page")||"0",10);
+  curPage=jumpPage>0?jumpPage:(isNaN(saved)?1:saved);
+  lastReportedPage=curPage-1;
   document.getElementById("jumpInput").value=curPage;
   try{
     if(typeof pdfjsLib==="undefined") throw new Error("PDF.js لم يُحمّل");
@@ -36,8 +39,29 @@ async function renderPage(n){
   document.getElementById("jumpInput").value=n;
   localStorage.setItem(lastKey(bookId),String(n)); logHistory(bookId,n);
   document.getElementById("continueNote").textContent=`تم حفظ موضعك: صفحة ${n} — ستعود إليها من الرئيسية.`;
+  reportRead();
 }
 function setMode(nightMode){night=nightMode;document.getElementById("pdfWrap").style.filter=night?"invert(0.92) hue-rotate(180deg)":"none";document.getElementById("modeLabel").textContent=night?"وضع ليلي":"وضع نهاري"}
+// Social: report page turns to /api/me/read (debounced) and save bookmarks.
+let lastReportedPage=0,readTimer=null;
+function reportRead(){
+  if(!bookId||!window.SDL_API_BASE||!getToken())return;
+  const n=curPage;if(n<=lastReportedPage)return;
+  clearTimeout(readTimer);
+  readTimer=setTimeout(()=>{
+    const delta=n-lastReportedPage;lastReportedPage=n;
+    fetch(apiUrl("/api/me/read"),{method:"POST",headers:authHeaders(),body:JSON.stringify({bookId,page:n,pagesRead:delta})})
+      .then(r=>r.json()).then(d=>{if(d.newlyEarned&&d.newlyEarned.length)showToast("🏆 إنجاز جديد: "+d.newlyEarned.map(a=>a.title).join("، "))}).catch(()=>{});
+  },2000);
+}
+async function saveBookmark(){
+  if(!bookId)return;
+  if(!getToken()){showToast("سجّل دخولك أولاً لحفظ إشارة مرجعية.");location.href="auth.html";return}
+  const style=(document.getElementById("bmStyle")||{}).value||"3d";
+  try{const d=await apiPost("/api/bookmarks",{bookId,page:curPage,style});
+    showToast("تم حفظ الإشارة المرجعية (صفحة "+curPage+"، "+(style==="3d"?"3D":"ورق")+")"+(d.newlyEarned&&d.newlyEarned.length?" — 🏆 إنجاز جديد: "+d.newlyEarned.map(a=>a.title).join("، "):""))}
+  catch(e){showToast(e.message||"تعذّر حفظ الإشارة.")}
+}
 async function findInPdf(q){
   const out=document.getElementById("findResults"); if(!pdfDoc||!q.trim()){out.innerHTML="";return}
   out.innerHTML="جارٍ البحث داخل الملف…"; const hits=[];
@@ -56,4 +80,6 @@ document.addEventListener("DOMContentLoaded",()=>{
   document.getElementById("padBtn").onclick=()=>{const w=document.getElementById("pdfWrap");const cur=parseInt(getComputedStyle(w).getPropertyValue("--pad")||"24",10);w.style.setProperty("--pad",(cur>=48?8:cur+16)+"px")};
   document.getElementById("fsBtn").onclick=()=>{const el=document.getElementById("pdfWrap");document.fullscreenElement?document.exitFullscreen():el.requestFullscreen&&el.requestFullscreen()};
   document.getElementById("findBtn").onclick=()=>findInPdf(document.getElementById("findInput").value);
+  const bmBtn=document.getElementById("bmBtn");if(bmBtn)bmBtn.onclick=saveBookmark;
+  const jumpPage=parseInt(qs("page")||"0",10);if(jumpPage>0)lastReportedPage=jumpPage-1;
 });
