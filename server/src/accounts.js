@@ -18,11 +18,14 @@
  * Invites (site admin only — a user with role 'admin', or a valid
  * x-admin-token):
  *   POST   /api/admin/invites          — create a code (8 chars, no expiry,
- *     unlimited: the admin can create as many as they want).
- *   GET    /api/admin/invites          — list codes + usedBy + createdAt.
+ *     unlimited: the admin can create as many as they want). Body
+ *     { role: 'user' | 'assistant-admin' }: an 'assistant-admin' code
+ *     registers an assistant admin who is approved immediately and can
+ *     approve users + moderate the chat, but cannot create invites.
+ *   GET    /api/admin/invites          — list codes + role + usedBy + createdAt.
  *   DELETE /api/admin/invites/:code    — delete a code.
  *
- * Approvals (site admin only):
+ * Approvals (moderators: admin + assistant admins):
  *   GET  /api/admin/users              — list users + status.
  *   POST /api/admin/users/:id/approve  — status -> approved.
  *   POST /api/admin/users/:id/reject   — status -> rejected.
@@ -43,7 +46,7 @@ const INVITE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function publicUser(user) {
   if (!user) return null;
-  return {
+  const out = {
     id: user.id,
     name: user.name,
     email: user.email,
@@ -54,6 +57,8 @@ function publicUser(user) {
     points: user.points || 0,
     lastLoginDate: user.lastLoginDate || null,
   };
+  if (user.role === 'assistant-admin') out.permissions = effectivePermissions(user);
+  return out;
 }
 
 function hashToken(token) {
@@ -126,6 +131,97 @@ function requireSiteAdmin(req, res, next) {
   return res.status(403).json({ error: 'Admin access required.' });
 }
 
+/**
+ * Moderator: the main admin, an assistant admin (role 'assistant-admin'),
+ * or a valid x-admin-token. Assistant admins can approve users and
+ * moderate the chat, but cannot create invites or manage roles — only
+ * the main admin can do that.
+ */
+function requireModerator(req, res, next) {
+  const header = req.get('authorization') || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+  const data = readAppData();
+  const user = findUserByToken(data, token);
+  if (
+    user &&
+    (user.role === 'admin' || user.role === 'assistant-admin') &&
+    user.status === 'approved'
+  ) {
+    req.user = user;
+    req.appData = data;
+    return next();
+  }
+  if (isAdminRequest(req)) {
+    req.appData = data;
+    return next();
+  }
+  return res.status(403).json({ error: 'Moderator access required.' });
+}
+
+/**
+ * Permissions for assistant admins. The main admin gets every permission
+ * implicitly. An assistant admin starts with ALL permissions on, and the
+ * main admin can switch each one off/on per assistant (see the
+ * /api/admin/users/:id/permissions endpoints below).
+ *
+ *   invites      — create/delete invite codes
+ *   approveUsers — approve/reject new accounts
+ *   moderateChat — delete chat messages, approve/reject uploaded images
+ *   manageBooks  — run a Drive sync, edit book data (overrides)
+ */
+const PERMISSIONS = ['invites', 'approveUsers', 'moderateChat', 'manageBooks'];
+
+function defaultPermissions() {
+  const out = {};
+  for (const p of PERMISSIONS) out[p] = true;
+  return out;
+}
+
+/** Effective permissions of a user (main admin: everything on). */
+function effectivePermissions(user) {
+  if (!user) return {};
+  if (user.role === 'admin') return defaultPermissions();
+  const stored = user.permissions && typeof user.permissions === 'object' ? user.permissions : {};
+  const out = {};
+  for (const p of PERMISSIONS) out[p] = stored[p] !== false; // Missing = on (back-compat).
+  return out;
+}
+
+function hasPermission(user, perm) {
+  return Boolean(effectivePermissions(user)[perm]);
+}
+
+/**
+ * Require one permission: passes for the main admin, a valid
+ * x-admin-token, or an approved assistant admin whose permission is on.
+ */
+function requirePermission(perm) {
+  return (req, res, next) => {
+    const header = req.get('authorization') || '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+    const data = readAppData();
+    const user = findUserByToken(data, token);
+    if (user && user.status === 'approved' && user.role === 'admin') {
+      req.user = user;
+      req.appData = data;
+      return next();
+    }
+    if (user && user.status === 'approved' && user.role === 'assistant-admin') {
+      if (hasPermission(user, perm)) {
+        req.user = user;
+        req.appData = data;
+        return next();
+      }
+      return res.status(403).json({ error: 'This permission is switched off for your account.' });
+    }
+    if (isAdminRequest(req)) {
+      req.appData = data;
+      return next();
+    }
+    return res.status(403).json({ error: 'Permission required.' });
+  };
+}
+
 function markLoginTask(data, userId) {
   const today = todayStr();
   data.tasks[userId] = data.tasks[userId] || {};
@@ -164,17 +260,22 @@ router.post('/api/auth/register', async (req, res, next) => {
     }
 
     const passwordHash = await bcrypt.hash(String(password), 10);
+    // An assistant-admin invite is pre-trusted by the admin who made it:
+    // the account is approved immediately. A normal invite still waits
+    // for approval.
+    const inviteRole = invite && invite.role === 'assistant-admin' ? 'assistant-admin' : 'user';
     const user = {
       id: nextId(data, 'user', 'u'),
       name: cleanName,
       email: cleanEmail,
       passwordHash,
-      role: isFirstUser ? 'admin' : 'user',
-      status: isFirstUser ? 'approved' : 'pending',
+      role: isFirstUser ? 'admin' : inviteRole,
+      status: isFirstUser || inviteRole === 'assistant-admin' ? 'approved' : 'pending',
       createdAt: new Date().toISOString(),
       streak: 0,
       lastLoginDate: null,
       points: 0,
+      permissions: inviteRole === 'assistant-admin' ? defaultPermissions() : undefined,
     };
     data.users.push(user);
     if (invite) {
@@ -186,7 +287,9 @@ router.post('/api/auth/register', async (req, res, next) => {
       user: publicUser(user),
       message: isFirstUser
         ? 'Welcome — you are the first user, so this account is the admin account.'
-        : 'Account created. It is waiting for admin approval before you can sign in.',
+        : inviteRole === 'assistant-admin'
+          ? 'Welcome — this is an assistant-admin account, approved immediately by the admin who invited you.'
+          : 'Account created. It is waiting for admin approval before you can sign in.',
     });
   } catch (err) {
     return next(err);
@@ -245,10 +348,14 @@ router.post('/api/auth/logout', requireUser, (req, res) => {
 
 // --- Invites (site admin) ---------------------------------------------------
 
-router.post('/api/admin/invites', requireSiteAdmin, (req, res) => {
+router.post('/api/admin/invites', requirePermission('invites'), (req, res) => {
   const data = req.appData;
+  // role: 'user' (reader invite) or 'assistant-admin' (assistant admin
+  // invite). Only the main admin can create invites.
+  const role = req.body && req.body.role === 'assistant-admin' ? 'assistant-admin' : 'user';
   const invite = {
     code: newInviteCode(data),
+    role,
     createdBy: (req.user && req.user.id) || 'admin-token',
     createdAt: new Date().toISOString(),
     usedBy: null,
@@ -259,12 +366,12 @@ router.post('/api/admin/invites', requireSiteAdmin, (req, res) => {
   return res.status(201).json(invite);
 });
 
-router.get('/api/admin/invites', requireSiteAdmin, (req, res) => {
+router.get('/api/admin/invites', requirePermission('invites'), (req, res) => {
   const data = req.appData;
   return res.json([...(data.invites || [])].reverse());
 });
 
-router.delete('/api/admin/invites/:code', requireSiteAdmin, (req, res) => {
+router.delete('/api/admin/invites/:code', requirePermission('invites'), (req, res) => {
   const data = req.appData;
   const code = String(req.params.code || '').trim().toUpperCase();
   const before = (data.invites || []).length;
@@ -276,13 +383,13 @@ router.delete('/api/admin/invites/:code', requireSiteAdmin, (req, res) => {
   return res.json({ ok: true, deleted: code });
 });
 
-// --- User approvals (site admin) --------------------------------------------
+// --- User approvals (moderators: admin + assistant admins with the permission) ---------------
 
-router.get('/api/admin/users', requireSiteAdmin, (req, res) => {
+router.get('/api/admin/users', requirePermission('approveUsers'), (req, res) => {
   return res.json((req.appData.users || []).map(publicUser));
 });
 
-router.post('/api/admin/users/:id/approve', requireSiteAdmin, (req, res) => {
+router.post('/api/admin/users/:id/approve', requirePermission('approveUsers'), (req, res) => {
   const data = req.appData;
   const user = data.users.find((u) => String(u.id) === String(req.params.id));
   if (!user) return res.status(404).json({ error: 'User not found.' });
@@ -291,7 +398,7 @@ router.post('/api/admin/users/:id/approve', requireSiteAdmin, (req, res) => {
   return res.json({ user: publicUser(user) });
 });
 
-router.post('/api/admin/users/:id/reject', requireSiteAdmin, (req, res) => {
+router.post('/api/admin/users/:id/reject', requirePermission('approveUsers'), (req, res) => {
   const data = req.appData;
   const user = data.users.find((u) => String(u.id) === String(req.params.id));
   if (!user) return res.status(404).json({ error: 'User not found.' });
@@ -300,8 +407,38 @@ router.post('/api/admin/users/:id/reject', requireSiteAdmin, (req, res) => {
   return res.json({ user: publicUser(user) });
 });
 
+// --- Assistant-admin permissions (main admin only) -----------------------
+// GET the permission list + one assistant's current switches; POST to set
+// them: body { permissions: { invites, approveUsers, moderateChat,
+// manageBooks } } — each true/false. Only assistant-admin accounts can
+// have switches; the main admin always has everything.
+
+router.get('/api/admin/permissions', requireSiteAdmin, (req, res) => {
+  return res.json({ permissions: PERMISSIONS });
+});
+
+router.post('/api/admin/users/:id/permissions', requireSiteAdmin, (req, res) => {
+  const data = req.appData;
+  const user = data.users.find((u) => String(u.id) === String(req.params.id));
+  if (!user) return res.status(404).json({ error: 'User not found.' });
+  if (user.role !== 'assistant-admin') {
+    return res.status(400).json({ error: 'Permissions can only be set for assistant admins.' });
+  }
+  const patch = (req.body && req.body.permissions) || {};
+  const next = effectivePermissions(user);
+  for (const p of PERMISSIONS) {
+    if (typeof patch[p] === 'boolean') next[p] = patch[p];
+  }
+  user.permissions = next;
+  writeAppData(data);
+  return res.json({ user: publicUser(user) });
+});
+
 module.exports = router;
 module.exports.requireUser = requireUser;
 module.exports.requireApprovedUser = requireApprovedUser;
 module.exports.requireSiteAdmin = requireSiteAdmin;
+module.exports.requireModerator = requireModerator;
+module.exports.requirePermission = requirePermission;
+module.exports.PERMISSIONS = PERMISSIONS;
 module.exports.publicUser = publicUser;
