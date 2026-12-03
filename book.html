@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تفاصيل الكتاب — المكتبة الرقمية الذكية</title><meta name="description" content="تفاصيل الكتاب وملف PDF.">
+<meta property="og:title" content="تفاصيل الكتاب — المكتبة الرقمية الذكية"><meta property="og:description" content="تفاصيل الكتاب وملف PDF."><meta property="og:type" content="website">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12100e">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css"><script>
+document.addEventListener("DOMContentLoaded",async()=>{await loadBooks(); const id=new URLSearchParams(location.search).get("id"); const b=BOOKS.find(x=>x.id===id); const box=document.getElementById("bookBox");
+ if(!b){box.innerHTML='<div class="empty"><h2>الكتاب غير موجود</h2><p>تحقق من الرابط أو <a href="books.html">تصفح كل الكتب</a>.</p></div>';return}
+ const i=BOOKS.indexOf(b); const sameCat=BOOKS.filter(x=>x.category===b.category&&x.id!==b.id); const sameAuthor=b.author?BOOKS.filter(x=>x.author===b.author&&x.id!==b.id):[];
+ const ratings=lsGet("sdl_ratings",{}); const my=ratings[b.id]||{};
+ box.innerHTML=`<div style="display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:20px" class="book-detail">${coverHTML(b,i)}<div>
+ <h1 style="font-family:var(--serif)">${esc(b.title)}</h1>
+ <p>${b.author?`المؤلف: <a href="author.html?author=${encodeURIComponent(b.author)}">${esc(b.author)}</a>`:"المؤلف: غير معروف"}</p>
+ <p class="muted">التصنيف: <a href="category.html?cat=${encodeURIComponent(b.category)}">${esc(b.category)}</a> • المسار: ${esc(b.categoryPath)} • الصيغة: PDF • الحجم: ${fmtSize(b.sizeBytes)} • أُضيف: ${esc(b.addedAt)} • اللغة: العربية • عدد الصفحات: غير متوفر</p>
+ <div class="note">${b.description?esc(b.description):esc(b.descriptionNote||"الوصف غير متوفر في Drive — يمكن تعديله من لوحة الإدارة")}</div>
+ <p>${bookTags(b).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="reader.html?id=${b.id}">📖 اقرأ الآن</a><a class="btn ghost" href="/api/books/${b.id}/file" download>⬇ تنزيل PDF</a><button class="btn ghost" type="button" id="favBtn">${isFav(b.id)?"♥ في المفضلة":"♡ أضف للمفضلة"}</button><button class="btn ghost" type="button" id="listBtn">${getList().includes(b.id)?"✓ في قائمة «اقرأ لاحقاً»":"＋ اقرأ لاحقاً"}</button><button class="btn ghost" type="button" id="shareBtn">🔗 مشاركة</button></div>
+ <p class="muted" id="dlNote">التنزيل يعمل عندما يكون الخادم الخلفي شغالاً — إن كان متوقفاً فلن يعمل الرابط، وهذا متوقع وليس خطأ في الصفحة.</p>
+ <h2>⭐ تقييمك ومراجعتك</h2><p class="muted">محفوظة على جهازك فقط.</p>
+ <label>تقييمك (١–٥)</label><select id="rateSel"><option value="">—</option>${[1,2,3,4,5].map(n=>`<option ${my.stars==n?"selected":""}>${n}</option>`).join("")}</select>
+ <label>مراجعتك</label><textarea id="reviewTxt" rows="3" placeholder="اكتب رأيك…">${esc(my.text||"")}</textarea>
+ <button class="btn" type="button" id="saveRate">حفظ التقييم</button> <span id="rateMsg" class="muted">${my.stars?`تقييمك الحالي: ${my.stars}/٥`:""}</span>
+ <h2>📚 كتب مشابهة (نفس التصنيف)</h2><div class="grid">${sameCat.map(x=>cardHTML(x,BOOKS.indexOf(x))).join("")||"<p class='muted'>لا كتب أخرى.</p>"}</div>
+ ${sameAuthor.length?`<h2>✍️ من نفس المؤلف</h2><div class="grid">${sameAuthor.map(x=>cardHTML(x,BOOKS.indexOf(x))).join("")}</div>`:""}
+ </div></div>`;
+ document.getElementById("favBtn").onclick=e=>toggleFav(b.id,e.target);
+ document.getElementById("listBtn").onclick=e=>toggleList(b.id,e.target);
+ document.getElementById("shareBtn").onclick=async()=>{const url=location.origin+location.pathname.replace(/[^/]*$/,"")+"book.html?id="+b.id;const full=location.protocol.startsWith("http")?url:"book.html?id="+b.id;try{if(navigator.share){await navigator.share({title:b.title,url:full});return}throw 0}catch(e){try{await navigator.clipboard.writeText(full);alert("تم نسخ رابط الكتاب.")}catch(_){prompt("انسخ رابط الكتاب:",full)}}};
+ document.getElementById("saveRate").onclick=()=>{const r=lsGet("sdl_ratings",{});r[b.id]={stars:parseInt(document.getElementById("rateSel").value||"0",10)||null,text:document.getElementById("reviewTxt").value.trim()};lsSet("sdl_ratings",r);document.getElementById("rateMsg").textContent="تم حفظ تقييمك على جهازك."};
+ const ld={"@context":"https://schema.org","@type":"Book","name":b.title,"author":b.author?{"@type":"Person","name":b.author}:undefined,"inLanguage":"ar","bookFormat":"https://schema.org/EBook","genre":b.category,"datePublished":b.addedAt};
+ const s=document.createElement("script");s.type="application/ld+json";s.textContent=JSON.stringify(ld);document.getElementById("bookJsonLd").appendChild(s);
+});
+</script></head>
+<body><header class="site-header"><div class="wrap header-in"><a class="brand" href="index.html"><span class="brand-mark">م</span><span><strong>المكتبة الرقمية الذكية</strong><small>مكتبتك الخاصة — ٥ كتب • رعب</small></span></a><nav class="main-nav" id="mainNav"><a href="index.html" class="">الرئيسية</a><a href="books.html" class="">الكتب</a><a href="search.html" class="">بحث متقدم</a><a href="librarian.html" class="">أمين المكتبة</a><a href="authors.html" class="">المؤلفون</a><a href="favorites.html" class="">المفضلة</a><a href="reading-list.html" class="">اقرأ لاحقاً</a><a href="history.html" class="">سجل القراءة</a><a href="about.html" class="">عن المكتبة</a><a href="admin.html" class="">الإدارة</a></nav><div class="header-actions"><button id="themeToggle" class="btn ghost" type="button" aria-label="تبديل المظهر">🌓 <span>فاتح / داكن</span></button><button class="btn ghost nav-toggle" type="button" onclick="document.getElementById('mainNav').classList.toggle('open')" aria-label="القائمة">☰</button></div></div></header><main class="wrap">
+<div id="bookBox"></div><div id="bookJsonLd"></div>
+</main><footer class="site-footer"><div class="wrap foot-grid"><div><strong>المكتبة الرقمية الذكية</strong><p>مكتبة شخصية — الكتب نسخك الخاصة، للاستخدام الشخصي فقط، ولا يجوز إعادة توزيعها.</p></div><div><h4>تصفح</h4><p><a href="books.html">كل الكتب</a> • <a href="category.html?cat=رعب">رعب</a> • <a href="authors.html">المؤلفون</a> • <a href="search.html">بحث متقدم</a></p><p><a href="favorites.html">المفضلة</a> • <a href="reading-list.html">اقرأ لاحقاً</a> • <a href="history.html">سجل القراءة</a></p></div><div><h4>المكتبة</h4><p><a href="about.html">عن المكتبة</a> • <a href="contact.html">تواصل معنا</a> • <a href="privacy.html">الخصوصية</a> • <a href="terms.html">الشروط</a> • <a href="admin.html">الإدارة</a></p><p class="muted">٥ كتب • تصنيف واحد: رعب • صيغة PDF</p></div></div><div class="wrap foot-bottom"><span>© 2026 المكتبة الرقمية الذكية</span><span id="footCount"></span></div></footer>
+<script src="assets/js/app.js"></script></body></html>
