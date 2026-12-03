@@ -20,7 +20,7 @@
       <input id="chatText" placeholder="اكتب رسالتك هنا… (بدون أرقام)" autocomplete="off">
       <button class="wa-send" type="button" id="chatSend" aria-label="إرسال">➤</button>
     </div>
-    <div class="wa-tools">
+    <div class="wa-tools" id="waTools" style="display:none">
       <select id="chatBook"><option value="">📖 إرفاق غلاف كتاب…</option></select>
       <label class="wa-imgbtn">🖼️ رفع صورة <input id="chatFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
       <button class="btn ghost small" type="button" id="chatUploadBtn">رفع الصورة</button>
@@ -41,7 +41,8 @@ function bubbleHTML(m){
   if(m.text)inner+='<div class="wa-text">'+esc(m.text)+'</div>';
   if(m.imageId)inner+='<a href="'+apiUrl("/api/chat/uploads/"+m.imageId)+'" target="_blank"><img class="wa-img" src="'+apiUrl("/api/chat/uploads/"+m.imageId)+'" alt="صورة من الشات" loading="lazy"></a>';
   if(m.bookId)inner+='<a class="wa-book" href="book.html?id='+esc(m.bookId)+'">📖 غلاف: '+esc(m.bookTitle||m.bookId)+'</a>';
-  inner+='<span class="wa-time">'+waTime(m.createdAt)+'</span>';
+  const ticks=out?'<span class="wa-ticks'+((m.seenBy>0)?' seen':'')+'">'+((m.seenBy>0)?'✓✓':'✓')+'</span>':'';
+  inner+='<span class="wa-time">'+waTime(m.createdAt)+' '+ticks+'</span>';
   return '<div class="wa-msg'+(out?' out':'')+'">'+inner+'</div>';
 }
 async function loadChat(scroll){
@@ -59,6 +60,8 @@ async function loadChat(scroll){
     if(scroll||nearBottom||msgs.length!==lastCount)el.scrollTop=el.scrollHeight;
     lastCount=msgs.length;
     document.getElementById("waStatus").textContent="غرفة جماعية • "+msgs.length+" رسالة • بلا أرقام";
+    // Read receipt: tell the server we displayed up to the last message.
+    if(msgs.length&&myId){const last=msgs[msgs.length-1];apiPost("/api/chat/seen",{lastId:last.id}).catch(()=>{})}
   }catch(e){document.getElementById("chatNote").textContent=e.message}
 }
 document.addEventListener("DOMContentLoaded",async()=>{
@@ -77,7 +80,8 @@ document.addEventListener("DOMContentLoaded",async()=>{
   document.getElementById("chatSend").onclick=send;
   document.getElementById("chatText").addEventListener("keydown",e=>{if(e.key==="Enter")send()});
   document.getElementById("waRulesBtn").onclick=()=>{const r=document.getElementById("waRules");r.style.display=r.style.display==="none"?"block":"none"};
-  document.getElementById("chatAttachBtn").onclick=()=>{document.getElementById("chatFile").click()};
+  document.getElementById("chatAttachBtn").onclick=()=>{const t=document.getElementById("waTools");t.style.display=t.style.display==="none"?"flex":"none"};
+  document.getElementById("chatBook").onchange=()=>{if(document.getElementById("chatBook").value)document.getElementById("chatText").focus()};
   document.getElementById("chatUploadBtn").onclick=async()=>{
     const f=document.getElementById("chatFile").files[0];const m=document.getElementById("chatUploadMsg");
     if(!f){m.textContent="اختر صورة أولاً.";return}
