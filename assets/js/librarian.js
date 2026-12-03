@@ -2,7 +2,7 @@
 async function librarianSearch(q){
   const local=searchBooks(q).map(r=>({book:r.book,score:r.score,source:"local"}));
   try{
-    const res=await fetch("/api/librarian",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q})});
+    const res=await fetch(apiUrl("/api/librarian"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:q})});
     if(!res.ok) throw 0; const data=await res.json();
     const note=document.getElementById("offlineNote"); if(note) note.hidden=true;
     return {results:(data.results||[]).map(r=>({book:BOOKS.find(b=>b.id===r.id)||null,score:r.score??null,source:"api",answer:r.answer})).filter(r=>r.book),online:true,answer:data.answer||null};
