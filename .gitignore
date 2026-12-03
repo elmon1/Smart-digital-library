@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Environment / secrets — never commit real values
+.env
+.env.*
+!.env.example
+
+# Local-only data
+*.local.json
+data/drive-manifest.local.json
+
+# Book files — private copies, personal use only, never in the repo
+*.pdf
+*.epub
+*.mobi
+
+# Credentials
+credentials*.json
+*service-account*.json
+
+# OS / editor
+.DS_Store
+
+# Build / test output
+dist/
+coverage/
