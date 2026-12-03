@@ -31,7 +31,7 @@ const express = require('express');
 const multer = require('multer');
 const { readAppData, writeAppData, nextId } = require('./appdata');
 const db = require('./db');
-const { requireApprovedUser, requireSiteAdmin } = require('./accounts');
+const { requireApprovedUser, requirePermission } = require('./accounts');
 
 const router = express.Router();
 
@@ -190,12 +190,12 @@ router.get('/api/chat/uploads/:id', (req, res, next) => {
 
 // --- Admin moderation --------------------------------------------------------
 
-router.get('/api/admin/chat/uploads', requireSiteAdmin, (req, res) => {
+router.get('/api/admin/chat/uploads', requirePermission('moderateChat'), (req, res) => {
   const data = req.appData;
   return res.json([...(data.chatUploads || [])].reverse().map(publicUpload));
 });
 
-router.post('/api/admin/chat/messages/:id/approve', requireSiteAdmin, (req, res) => {
+router.post('/api/admin/chat/messages/:id/approve', requirePermission('moderateChat'), (req, res) => {
   const data = req.appData;
   const msg = (data.chatMessages || []).find((m) => String(m.id) === String(req.params.id));
   if (!msg) return res.status(404).json({ error: 'Message not found.' });
@@ -204,7 +204,7 @@ router.post('/api/admin/chat/messages/:id/approve', requireSiteAdmin, (req, res)
   return res.json(publicMessage(msg, data));
 });
 
-router.post('/api/admin/chat/messages/:id/delete', requireSiteAdmin, (req, res) => {
+router.post('/api/admin/chat/messages/:id/delete', requirePermission('moderateChat'), (req, res) => {
   const data = req.appData;
   const before = (data.chatMessages || []).length;
   data.chatMessages = (data.chatMessages || []).filter((m) => String(m.id) !== String(req.params.id));
@@ -213,7 +213,7 @@ router.post('/api/admin/chat/messages/:id/delete', requireSiteAdmin, (req, res) 
   return res.json({ ok: true, deleted: req.params.id });
 });
 
-router.post('/api/admin/chat/uploads/:id/approve', requireSiteAdmin, (req, res) => {
+router.post('/api/admin/chat/uploads/:id/approve', requirePermission('moderateChat'), (req, res) => {
   const data = req.appData;
   const rec = (data.chatUploads || []).find((u) => String(u.id) === String(req.params.id));
   if (!rec) return res.status(404).json({ error: 'Upload not found.' });
@@ -222,7 +222,7 @@ router.post('/api/admin/chat/uploads/:id/approve', requireSiteAdmin, (req, res) 
   return res.json(publicUpload(rec));
 });
 
-router.post('/api/admin/chat/uploads/:id/delete', requireSiteAdmin, (req, res) => {
+router.post('/api/admin/chat/uploads/:id/delete', requirePermission('moderateChat'), (req, res) => {
   const data = req.appData;
   const rec = (data.chatUploads || []).find((u) => String(u.id) === String(req.params.id));
   if (!rec) return res.status(404).json({ error: 'Upload not found.' });
