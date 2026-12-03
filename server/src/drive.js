@@ -39,7 +39,7 @@ const fs = require('fs');
 const { google } = require('googleapis');
 const db = require('./db');
 
-const SCOPES = ['https://www.googleapis.com/auth/drive.readonly'];
+const SCOPES = ['https://www.googleapis.com/auth/drive'];
 
 // Only PDFs are synced for now. To support more formats later, extend
 // this list and the per-format handling in the file-streaming route.
@@ -204,9 +204,29 @@ async function sync() {
   for (const file of driveFiles) {
     seenDriveIds.add(file.driveFileId);
     let bookId = driveIdToBookId[file.driveFileId];
-    const existingIndex = bookId
+    let existingIndex = bookId
       ? catalog.findIndex((b) => String(b.id) === String(bookId))
       : -1;
+
+    if (existingIndex === -1) {
+      // Fresh deploy: the local manifest is empty, so match by title +
+      // size instead of creating a duplicate row for a book the catalog
+      // already knows (keeps authors/descriptions intact).
+      const claimed = new Set(
+        Object.values(newManifestFiles).map((e) => String(e.bookId)),
+      );
+      const matchIdx = catalog.findIndex(
+        (b) =>
+          !b.removed &&
+          b.title === baseName(file.name) &&
+          Number(b.sizeBytes) === Number(file.size) &&
+          !claimed.has(String(b.id)),
+      );
+      if (matchIdx !== -1) {
+        bookId = catalog[matchIdx].id;
+        existingIndex = matchIdx;
+      }
+    }
 
     if (existingIndex === -1) {
       // New file: assign the next free internal id.
@@ -292,9 +312,40 @@ async function getFileStream(driveFileId) {
   return res.data;
 }
 
+/**
+ * Link a known catalog book to its Drive file on demand (used by the
+ * reader when the local manifest has no entry yet — e.g. a fresh deploy
+ * whose manifest was never synced). Matches by title + size, writes the
+ * manifest entry, and returns the Drive file id (internal only).
+ */
+async function linkBookFile(book) {
+  const folderId = process.env.DRIVE_ROOT_FOLDER_ID;
+  if (!folderId) return null;
+  const files = await listBooksInFolder(folderId);
+  const base = String(book.title || '').trim();
+  const match =
+    files.find(
+      (f) => baseName(f.name) === base && Number(f.size) === Number(book.sizeBytes),
+    ) || files.find((f) => baseName(f.name) === base);
+  if (!match) return null;
+  const manifest = db.readManifest();
+  const entries = { ...(manifest.files || {}) };
+  entries[match.driveFileId] = {
+    bookId: book.id,
+    name: match.name,
+    mimeType: match.mimeType,
+    size: match.size,
+    modifiedTime: match.modifiedTime,
+    category: match.category,
+  };
+  db.writeManifest({ files: entries });
+  return match.driveFileId;
+}
+
 module.exports = {
   listBooksInFolder,
   sync,
   getDriveClient,
   getFileStream,
+  linkBookFile,
 };
