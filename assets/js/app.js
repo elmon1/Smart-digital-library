@@ -8,7 +8,7 @@ const BOOKS_FALLBACK=[
 let BOOKS=[];
 function getOverrides(){try{return JSON.parse(localStorage.getItem("sdl_overrides")||"{}")}catch(e){return{}}}
 function applyOverrides(list){const o=getOverrides();return list.map(b=>o[b.id]?{...b,...o[b.id]}:b)}
-async function loadBooks(){try{const r=await fetch("data/books.json");if(!r.ok)throw 0;BOOKS=applyOverrides(await r.json())}catch(e){BOOKS=applyOverrides(BOOKS_FALLBACK)}return BOOKS}
+async function loadBooks(){try{if(typeof apiUrl==="function"&&window.SDL_API_BASE){const r=await fetch(apiUrl("/api/books"));if(r.ok){BOOKS=applyOverrides(await r.json());return BOOKS}}const r=await fetch("data/books.json");if(!r.ok)throw 0;BOOKS=applyOverrides(await r.json())}catch(e){BOOKS=applyOverrides(BOOKS_FALLBACK)}return BOOKS}
 function fmtSize(n){if(n==null)return "غير معروف";if(n<1024)return n+" بايت";if(n<1048576)return (n/1024).toFixed(1)+" ك.ب";return (n/1048576).toFixed(2)+" م.ب"}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function normAr(s){return String(s||"").replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\u064B-\u0652\u0670]/g,"").replace(/ـ/g,"").trim().toLowerCase()}
@@ -28,5 +28,28 @@ function cardHTML(b,i){i=i||0;return `<article class="card">${coverHTML(b,i)}<di
 function renderInto(el,books,emptyMsg){if(!el)return;el.innerHTML=books.length?books.map(cardHTML).join(""):`<div class="empty">${emptyMsg||"لا توجد كتب هنا بعد."}</div>`}
 function skeleton(el,n){if(el)el.innerHTML=Array.from({length:n||5},()=>'<div class="skeleton"></div>').join("")}
 // theme
-(function(){const t=localStorage.getItem("sdl_theme")||"dark";document.documentElement.setAttribute("data-theme",t);document.addEventListener("DOMContentLoaded",()=>{const b=document.getElementById("themeToggle");if(b)b.onclick=()=>{const cur=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";document.documentElement.setAttribute("data-theme",cur);localStorage.setItem("sdl_theme",cur)};const f=document.getElementById("footCount");if(f)f.textContent="";if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})})})();
+(function(){const t=localStorage.getItem("sdl_theme")||"dark";document.documentElement.setAttribute("data-theme",t);document.addEventListener("DOMContentLoaded",()=>{const b=document.getElementById("themeToggle");if(b)b.onclick=()=>{const cur=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";document.documentElement.setAttribute("data-theme",cur);localStorage.setItem("sdl_theme",cur)};const f=document.getElementById("footCount");if(f)f.textContent="";if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+// upload button (header, every page): pick a PDF -> POST to the backend -> Drive.
+const upBtn=document.getElementById("uploadBtn");
+if(upBtn){
+  const toast=document.createElement("div");toast.id="uploadToast";toast.className="note";toast.style.cssText="position:fixed;bottom:16px;inset-inline:16px;z-index:99;display:none;background:var(--card,#222);padding:12px 16px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.35)";document.body.appendChild(toast);
+  const showToast=(msg)=>{toast.textContent=msg;toast.style.display="block";clearTimeout(toast._t);toast._t=setTimeout(()=>{toast.style.display="none"},6000)};
+  const input=document.createElement("input");input.type="file";input.accept=".pdf,application/pdf";input.hidden=true;document.body.appendChild(input);
+  upBtn.onclick=()=>{if(typeof apiUrl!=="function"||!window.SDL_API_BASE){showToast("الرفع يحتاج الخادم الخلفي شغالاً — السيرفر لسه بيتنشر، جرّب بعد ما يشتغل.");return}input.click()};
+  input.onchange=async()=>{
+    const file=input.files&&input.files[0];if(!file)return;
+    if(!/\.pdf$/i.test(file.name)){showToast("الملف لازم يكون PDF.");input.value="";return}
+    const cat=(prompt("التصنيف (اسم المجلد على Drive)؟","رعب")||"").trim()||"رعب";
+    showToast("جارٍ رفع «"+file.name+"» إلى Drive…");
+    try{
+      const fd=new FormData();fd.append("file",file);fd.append("category",cat);
+      const r=await fetch(apiUrl("/api/books/upload"),{method:"POST",body:fd});
+      if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||("HTTP "+r.status))}
+      const book=await r.json();await loadBooks();
+      showToast("اترفع بنجاح: «"+book.title+"» — بقى في المكتبة وعلى Drive.");
+      setTimeout(()=>location.reload(),1200);
+    }catch(e){showToast("تعذّر الرفع: "+(e.message||"الخادم غير متصل حالياً."))}
+    input.value="";
+  };
+}})})();
 function siteName(){return lsGet("sdl_site_settings",{}).name||"المكتبة الرقمية الذكية"}
