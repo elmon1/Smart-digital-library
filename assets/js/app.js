@@ -30,12 +30,17 @@ function skeleton(el,n){if(el)el.innerHTML=Array.from({length:n||5},()=>'<div cl
 // theme
 (function(){const t=localStorage.getItem("sdl_theme")||"dark";document.documentElement.setAttribute("data-theme",t);document.addEventListener("DOMContentLoaded",()=>{const b=document.getElementById("themeToggle");if(b)b.onclick=()=>{const cur=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";document.documentElement.setAttribute("data-theme",cur);localStorage.setItem("sdl_theme",cur)};const f=document.getElementById("footCount");if(f)f.textContent="";if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 // upload button (header, every page): pick a PDF -> POST to the backend -> Drive.
+// The button is REPLACED at runtime by a <label> wrapping the file input:
+// tapping a label opens the system file picker natively, while a
+// programmatic input.click() is silently ignored by some mobile browsers
+// (that was the "pressing upload does nothing" bug on Mina's phone).
 const upBtn=document.getElementById("uploadBtn");
 if(upBtn){
   const toast=document.createElement("div");toast.id="uploadToast";toast.className="note";toast.style.cssText="position:fixed;bottom:16px;inset-inline:16px;z-index:99;display:none;background:var(--card,#222);padding:12px 16px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.35)";document.body.appendChild(toast);
   const showToast=(msg)=>{toast.textContent=msg;toast.style.display="block";clearTimeout(toast._t);toast._t=setTimeout(()=>{toast.style.display="none"},6000)};
-  const input=document.createElement("input");input.type="file";input.accept=".pdf,application/pdf";input.style.cssText="position:fixed;bottom:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none";document.body.appendChild(input);
-  upBtn.onclick=()=>{if(typeof apiUrl!=="function"||!window.SDL_API_BASE){showToast("الرفع يحتاج الخادم الخلفي شغالاً — السيرفر لسه بيتنشر، جرّب بعد ما يشتغل.");return}input.click()};
+  const input=document.createElement("input");input.type="file";input.accept=".pdf,application/pdf";input.style.cssText="position:fixed;bottom:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none";
+  const label=document.createElement("label");label.className=upBtn.className;label.innerHTML=upBtn.innerHTML;label.setAttribute("aria-label","رفع كتاب");label.appendChild(input);
+  upBtn.replaceWith(label);
   input.onchange=async()=>{
     const file=input.files&&input.files[0];if(!file)return;
     if(!/\.pdf$/i.test(file.name)){showToast("الملف لازم يكون PDF.");input.value="";return}
