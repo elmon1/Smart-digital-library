@@ -62,6 +62,7 @@ function publicMessage(msg, data) {
     text: msg.text,
     bookId: msg.bookId || null,
     bookTitle: book ? book.title : null,
+    imageId: msg.imageId || null,
     status: msg.status,
     createdAt: msg.createdAt,
   };
@@ -218,6 +219,21 @@ router.post('/api/admin/chat/uploads/:id/approve', requirePermission('moderateCh
   const rec = (data.chatUploads || []).find((u) => String(u.id) === String(req.params.id));
   if (!rec) return res.status(404).json({ error: 'Upload not found.' });
   rec.status = 'approved';
+  // The approved image becomes a real message in the chat stream, so
+  // everyone sees it as an image bubble (WhatsApp-style).
+  if (!(data.chatMessages || []).some((m) => m.imageId === rec.id)) {
+    data.chatMessages.push({
+      id: nextId(data, 'message', 'm'),
+      userId: rec.userId,
+      userName: rec.userName,
+      text: '',
+      bookId: null,
+      imageId: rec.id,
+      status: 'approved',
+      createdAt: new Date().toISOString(),
+    });
+    if (data.chatMessages.length > 500) data.chatMessages = data.chatMessages.slice(-500);
+  }
   writeAppData(data);
   return res.json(publicUpload(rec));
 });
