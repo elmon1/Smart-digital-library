@@ -27,3 +27,4 @@ credentials*.json
 # Build / test output
 dist/
 coverage/
+data/app-data-drive-id.local.json
