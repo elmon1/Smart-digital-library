@@ -1,0 +1,29 @@
+# Render Blueprint — one-click deploy of the Smart Digital Library backend.
+# In Render: New > Blueprint > connect this repo. Render reads this file.
+# Secrets (GEMINI_API_KEY, GOOGLE_SERVICE_ACCOUNT_JSON, ADMIN_TOKEN) are
+# set in the Render dashboard, never in this file.
+services:
+  - type: web
+    name: smart-digital-library
+    env: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: FRONTEND_ORIGIN
+        value: https://elmon1.github.io
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: DRIVE_ROOT_FOLDER_ID
+        value: 1DMgLAhMte6E7NtwUMyxA3Yh40-0r3sMU
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GOOGLE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: ADMIN_TOKEN
+        generateValue: true
