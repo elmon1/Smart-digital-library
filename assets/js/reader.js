@@ -36,6 +36,7 @@ async function renderPage(n){
   const c=document.getElementById("pdfCanvas"); c.width=vp.width; c.height=vp.height;
   await page.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
   document.getElementById("pageLabel").textContent=`صفحة ${n} من ${totalPages}`;
+  const fsLabel=document.getElementById("fsPageLabel"); if(fsLabel)fsLabel.textContent=`صفحة ${n} من ${totalPages}`;
   document.getElementById("jumpInput").value=n;
   localStorage.setItem(lastKey(bookId),String(n)); logHistory(bookId,n);
   document.getElementById("continueNote").textContent=`تم حفظ موضعك: صفحة ${n} — ستعود إليها من الرئيسية.`;
@@ -79,6 +80,36 @@ document.addEventListener("DOMContentLoaded",()=>{
   document.getElementById("modeBtn").onclick=()=>setMode(!night);
   document.getElementById("padBtn").onclick=()=>{const w=document.getElementById("pdfWrap");const cur=parseInt(getComputedStyle(w).getPropertyValue("--pad")||"24",10);w.style.setProperty("--pad",(cur>=48?8:cur+16)+"px")};
   document.getElementById("fsBtn").onclick=()=>{const el=document.getElementById("pdfWrap");document.fullscreenElement?document.exitFullscreen():el.requestFullscreen&&el.requestFullscreen()};
+  // Fullscreen page turning: the normal controls sit outside #pdfWrap, so
+  // they disappear in fullscreen — the overlay bar + side arrows inside
+  // #pdfWrap (fsBar / fsNextArrow / fsPrevArrow) take over there.
+  function setFsUI(on){
+    document.getElementById("fsBar").hidden=!on;
+    document.getElementById("fsNextArrow").hidden=!on;
+    document.getElementById("fsPrevArrow").hidden=!on;
+    document.getElementById("fsBtn").textContent=on?"✕ خروج من ملء الشاشة":"⛶ ملء الشاشة";
+  }
+  document.addEventListener("fullscreenchange",()=>setFsUI(Boolean(document.fullscreenElement)));
+  document.getElementById("fsNext").onclick=()=>renderPage(curPage+1);
+  document.getElementById("fsPrev").onclick=()=>renderPage(curPage-1);
+  document.getElementById("fsNextArrow").onclick=()=>renderPage(curPage+1);
+  document.getElementById("fsPrevArrow").onclick=()=>renderPage(curPage-1);
+  document.getElementById("fsExit").onclick=()=>{if(document.fullscreenElement)document.exitFullscreen()};
+  // Keyboard (RTL: left arrow = next page) and swipe, fullscreen or not.
+  document.addEventListener("keydown",(e)=>{
+    if(!pdfDoc)return;
+    if(e.key==="ArrowLeft"){renderPage(curPage+1)}
+    else if(e.key==="ArrowRight"){renderPage(curPage-1)}
+  });
+  let touchX=null;
+  const wrap=document.getElementById("pdfWrap");
+  wrap.addEventListener("touchstart",(e)=>{touchX=e.touches[0].clientX},{passive:true});
+  wrap.addEventListener("touchend",(e)=>{
+    if(touchX===null||!pdfDoc)return;
+    const dx=e.changedTouches[0].clientX-touchX; touchX=null;
+    if(Math.abs(dx)<50)return;
+    if(dx<0)renderPage(curPage+1); else renderPage(curPage-1); // swipe left = next (RTL)
+  },{passive:true});
   document.getElementById("findBtn").onclick=()=>findInPdf(document.getElementById("findInput").value);
   const bmBtn=document.getElementById("bmBtn");if(bmBtn)bmBtn.onclick=saveBookmark;
   const jumpPage=parseInt(qs("page")||"0",10);if(jumpPage>0)lastReportedPage=jumpPage-1;
