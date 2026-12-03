@@ -81,20 +81,34 @@ document.addEventListener("DOMContentLoaded",()=>{
   document.getElementById("padBtn").onclick=()=>{const w=document.getElementById("pdfWrap");const cur=parseInt(getComputedStyle(w).getPropertyValue("--pad")||"24",10);w.style.setProperty("--pad",(cur>=48?8:cur+16)+"px")};
   document.getElementById("fsBtn").onclick=()=>{const el=document.getElementById("pdfWrap");document.fullscreenElement?document.exitFullscreen():el.requestFullscreen&&el.requestFullscreen()};
   // Fullscreen page turning: the normal controls sit outside #pdfWrap, so
-  // they disappear in fullscreen — the overlay bar + side arrows inside
-  // #pdfWrap (fsBar / fsNextArrow / fsPrevArrow) take over there.
+  // they disappear in fullscreen — the side arrows (‹ ›) + swipe + keyboard
+  // take over there, with only two small zoom buttons at the bottom.
+  let scaleBeforeFs=null;
+  async function applyFullscreenScale(){
+    if(!pdfDoc)return;
+    try{
+      const page=await pdfDoc.getPage(curPage);
+      const vp=page.getViewport({scale:1});
+      // Fit the page to the screen (minus the bottom bar), never smaller
+      // than the current scale — so the page is as big as possible.
+      const fit=Math.min(window.innerWidth/vp.width,(window.innerHeight-70)/vp.height);
+      if(fit>scale)scale=fit;
+      renderPage(curPage);
+    }catch(e){/* keep current scale */}
+  }
   function setFsUI(on){
-    document.getElementById("fsBar").hidden=!on;
+    document.getElementById("fsZoom").hidden=!on;
     document.getElementById("fsNextArrow").hidden=!on;
     document.getElementById("fsPrevArrow").hidden=!on;
     document.getElementById("fsBtn").textContent=on?"✕ خروج من ملء الشاشة":"⛶ ملء الشاشة";
+    if(on){scaleBeforeFs=scale;applyFullscreenScale()}
+    else if(scaleBeforeFs!==null){scale=scaleBeforeFs;scaleBeforeFs=null;renderPage(curPage)}
   }
   document.addEventListener("fullscreenchange",()=>setFsUI(Boolean(document.fullscreenElement)));
-  document.getElementById("fsNext").onclick=()=>renderPage(curPage+1);
-  document.getElementById("fsPrev").onclick=()=>renderPage(curPage-1);
   document.getElementById("fsNextArrow").onclick=()=>renderPage(curPage+1);
   document.getElementById("fsPrevArrow").onclick=()=>renderPage(curPage-1);
-  document.getElementById("fsExit").onclick=()=>{if(document.fullscreenElement)document.exitFullscreen()};
+  document.getElementById("fsZoomIn").onclick=()=>{scale=Math.min(4,scale+0.2);renderPage(curPage)};
+  document.getElementById("fsZoomOut").onclick=()=>{scale=Math.max(0.5,scale-0.2);renderPage(curPage)};
   // Keyboard (RTL: left arrow = next page) and swipe, fullscreen or not.
   document.addEventListener("keydown",(e)=>{
     if(!pdfDoc)return;
