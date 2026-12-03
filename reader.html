@@ -21,11 +21,9 @@
 <div id="pdfWrap"><canvas id="pdfCanvas"></canvas>
   <button class="fs-arrow fs-arrow-next" id="fsNextArrow" type="button" aria-label="الصفحة التالية" hidden>›</button>
   <button class="fs-arrow fs-arrow-prev" id="fsPrevArrow" type="button" aria-label="الصفحة السابقة" hidden>‹</button>
-  <div id="fsBar" hidden>
-    <button class="btn small" type="button" id="fsPrev">‹ السابق</button>
-    <span id="fsPageLabel">—</span>
-    <button class="btn small" type="button" id="fsNext">التالي ›</button>
-    <button class="btn ghost small" type="button" id="fsExit">✕ خروج من ملء الشاشة</button>
+  <div id="fsZoom" hidden>
+    <button type="button" id="fsZoomOut" aria-label="تصغير">−</button>
+    <button type="button" id="fsZoomIn" aria-label="تكبير">+</button>
   </div>
 </div>
 <div id="readerEmpty" class="empty" style="margin-top:16px"><p>جارٍ تحميل القارئ…</p></div>
