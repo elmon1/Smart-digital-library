@@ -18,7 +18,16 @@
 <input id="findInput" type="search" placeholder="بحث داخل الكتاب…" style="min-width:160px"><button class="btn ghost small" type="button" id="findBtn">بحث</button>
 </div><div id="findResults" style="margin:8px 0"></div>
 <div id="tocBox" hidden><h3>فهرس الكتاب</h3><ul class="toc" id="tocList"></ul></div>
-<div id="pdfWrap"><canvas id="pdfCanvas"></canvas></div>
+<div id="pdfWrap"><canvas id="pdfCanvas"></canvas>
+  <button class="fs-arrow fs-arrow-next" id="fsNextArrow" type="button" aria-label="الصفحة التالية" hidden>›</button>
+  <button class="fs-arrow fs-arrow-prev" id="fsPrevArrow" type="button" aria-label="الصفحة السابقة" hidden>‹</button>
+  <div id="fsBar" hidden>
+    <button class="btn small" type="button" id="fsPrev">‹ السابق</button>
+    <span id="fsPageLabel">—</span>
+    <button class="btn small" type="button" id="fsNext">التالي ›</button>
+    <button class="btn ghost small" type="button" id="fsExit">✕ خروج من ملء الشاشة</button>
+  </div>
+</div>
 <div id="readerEmpty" class="empty" style="margin-top:16px"><p>جارٍ تحميل القارئ…</p></div>
 </main><footer class="site-footer"><div class="wrap foot-grid"><div><strong>المكتبة الرقمية الذكية</strong><p>مكتبة شخصية — الكتب نسخك الخاصة، للاستخدام الشخصي فقط، ولا يجوز إعادة توزيعها.</p></div><div><h4>تصفح</h4><p><a href="books.html">كل الكتب</a> • <a href="category.html?cat=رعب">رعب</a> • <a href="authors.html">المؤلفون</a> • <a href="search.html">بحث متقدم</a></p><p><a href="favorites.html">المفضلة</a> • <a href="reading-list.html">اقرأ لاحقاً</a> • <a href="history.html">سجل القراءة</a></p></div><div><h4>المكتبة</h4><p><a href="about.html">عن المكتبة</a> • <a href="contact.html">تواصل معنا</a> • <a href="privacy.html">الخصوصية</a> • <a href="terms.html">الشروط</a> • <a href="admin.html">الإدارة</a></p><p class="muted">٥ كتب • تصنيف واحد: رعب • صيغة PDF</p></div></div><div class="wrap foot-bottom"><span>© 2026 المكتبة الرقمية الذكية</span><span id="footCount"></span></div></footer>
 <script src="assets/js/config.js"></script><script src="assets/js/app.js"></script><script src="assets/js/social.js"></script></body></html>
