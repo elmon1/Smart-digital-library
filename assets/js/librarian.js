@@ -2,6 +2,9 @@
 async function librarianSearch(q){
   const local=searchBooks(q).map(r=>({book:r.book,score:r.score,source:"local"}));
   try{
+    // The free backend sleeps after ~15 min idle — wake it first so the
+    // first question doesn't fail on a cold start.
+    if(typeof window.wakeBackend==="function") await window.wakeBackend();
     const res=await fetch(apiUrl("/api/librarian"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:q})});
     if(!res.ok) throw 0; const data=await res.json();
     const note=document.getElementById("offlineNote"); if(note) note.hidden=true;
