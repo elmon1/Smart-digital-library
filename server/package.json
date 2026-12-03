@@ -1,0 +1,21 @@
+{
+    "dependencies": {
+        "cors": "^2.8.5",
+        "express": "^4.21.2",
+        "googleapis": "^144.0.0"
+    },
+    "description": "Backend for the Smart Digital Library platform: Drive sync, book catalog API, Gemini librarian.",
+    "engines": {
+        "node": ">=20"
+    },
+    "main": "src/index.js",
+    "name": "smart-digital-library-server",
+    "private": true,
+    "scripts": {
+        "dev": "node --watch src/index.js",
+        "start": "node src/index.js",
+        "sync": "node scripts/sync.js"
+    },
+    "type": "commonjs",
+    "version": "1.0.0"
+}
