@@ -36,6 +36,7 @@ const drive = require('./drive');
 const gemini = require('./gemini');
 const { requireAdmin } = require('./auth');
 const filesRouter = require('./files');
+const uploadRouter = require('./upload');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -105,6 +106,9 @@ app.get('/api/authors', (req, res) => {
 
 // PDF streaming (registered here; see files.js for the implementation).
 app.use(filesRouter);
+
+// Book upload to Drive (see upload.js).
+app.use(uploadRouter);
 
 // --- Librarian ------------------------------------------------------------
 
