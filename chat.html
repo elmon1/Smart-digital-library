@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الشات — المكتبة الرقمية الذكية</title><meta name="description" content="غرفة شات المكتبة — بلا أرقام، والصور بموافقة الأدمن."><meta property="og:title" content="الشات — المكتبة الرقمية الذكية"><meta property="og:description" content="غرفة شات المكتبة — بلا أرقام، والصور بموافقة الأدمن."><meta property="og:type" content="website"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12100e"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="assets/css/style.css"></head>
+<body><header class="site-header"><div class="wrap header-in"><a class="brand" href="index.html"><span class="brand-mark">م</span><span><strong>المكتبة الرقمية الذكية</strong><small>مكتبتك الخاصة — ٥ كتب • رعب</small></span></a><nav class="main-nav" id="mainNav"><a href="index.html" class="">الرئيسية</a><a href="books.html" class="">الكتب</a><a href="search.html" class="">بحث متقدم</a><a href="librarian.html" class="">أمين المكتبة</a><a href="authors.html" class="">المؤلفون</a><a href="favorites.html" class="">المفضلة</a><a href="reading-list.html" class="">اقرأ لاحقاً</a><a href="history.html" class="">سجل القراءة</a><a href="about.html" class="">عن المكتبة</a><a href="auth.html" class="">الدخول</a><a href="chat.html" class="active">الشات</a><a href="tasks.html" class="">المهام</a><a href="achievements.html" class="">الإنجازات</a><a href="bookmarks.html" class="">إشاراتي</a><a href="admin.html" class="">الإدارة</a></nav><div class="header-actions"><span id="authArea"></span><button id="uploadBtn" class="btn ghost" type="button" aria-label="رفع كتاب">⬆ <span>رفع كتاب</span></button><button id="themeToggle" class="btn ghost" type="button" aria-label="تبديل المظهر">🌓 <span>فاتح / داكن</span></button><button class="btn ghost nav-toggle" type="button" onclick="document.getElementById('mainNav').classList.toggle('open')" aria-label="القائمة">☰</button></div></div></header>
+<main class="wrap">
+
+<h1>💬 شات المكتبة</h1>
+<p class="muted">قواعد الشات: <strong>ممنوع كتابة أي أرقام</strong> في الرسائل، والصور المرفوعة تظهر بعد موافقة الأدمن. يمكنك إرفاق غلاف كتاب من المكتبة مع رسالتك.</p>
+<div id="chatNeedLogin" class="empty" hidden><p>سجّل دخولك أولاً للمشاركة في الشات. <a class="btn" href="auth.html">الدخول</a></p></div>
+<div id="chatBox">
+<div id="chatList" class="grid" style="grid-template-columns:1fr"></div>
+<div class="filters" style="margin-top:12px">
+<input id="chatText" placeholder="اكتب رسالتك هنا… (بدون أرقام)" style="flex:1">
+<select id="chatBook"><option value="">📖 إرفاق غلاف كتاب…</option></select>
+<button class="btn" type="button" id="chatSend">إرسال</button>
+</div>
+<p class="muted">أو ارفع صورة (بحد أقصى ٥ ميجا): <input id="chatFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"> <button class="btn ghost small" type="button" id="chatUploadBtn">رفع الصورة</button> <span id="chatUploadMsg" class="muted"></span></p>
+<p class="note" id="chatNote"></p>
+</div>
+<script>
+let chatTimer=null;
+async function loadChat(){
+  try{const msgs=await apiGet("/api/chat/messages");
+    const el=document.getElementById("chatList");
+    el.innerHTML=msgs.length?msgs.map(m=>'<article class="card"><div class="card-body"><p><strong>'+esc(m.userName)+'</strong> <span class="muted">'+esc((m.createdAt||"").slice(0,16).replace("T"," "))+'</span></p><p>'+esc(m.text)+'</p>'+(m.bookId?'<p>📖 غلاف: <a href="book.html?id='+esc(m.bookId)+'">'+esc(m.bookTitle||m.bookId)+'</a></p>':'')+'</div></article>').join(""):'<div class="empty">لا توجد رسائل بعد — كن أول من يرحّب!</div>';
+  }catch(e){document.getElementById("chatNote").textContent=e.message}
+}
+document.addEventListener("DOMContentLoaded",async()=>{
+  if(!requireLogin())return;
+  await loadBooks();
+  const sel=document.getElementById("chatBook");
+  BOOKS.forEach(b=>{const o=document.createElement("option");o.value=b.id;o.textContent="📖 "+b.title;sel.appendChild(o)});
+  await loadChat();chatTimer=setInterval(loadChat,10000);
+  const send=async()=>{
+    const t=document.getElementById("chatText").value;
+    if(/[0-9٠-٩]/.test(t)){document.getElementById("chatNote").textContent="⚠ الرسائل لا تقبل الأرقام — احذف الأرقام أولاً.";return}
+    try{await apiPost("/api/chat/messages",{text:t,bookId:sel.value||undefined});document.getElementById("chatText").value="";document.getElementById("chatNote").textContent="";await loadChat()}
+    catch(e){document.getElementById("chatNote").textContent=e.message}};
+  document.getElementById("chatSend").onclick=send;
+  document.getElementById("chatText").addEventListener("keydown",e=>{if(e.key==="Enter")send()});
+  document.getElementById("chatUploadBtn").onclick=async()=>{
+    const f=document.getElementById("chatFile").files[0];const m=document.getElementById("chatUploadMsg");
+    if(!f){m.textContent="اختر صورة أولاً.";return}
+    const fd=new FormData();fd.append("file",f);
+    try{const r=await fetch(apiUrl("/api/chat/upload"),{method:"POST",headers:{Authorization:"Bearer "+getToken()},body:fd});
+      const d=await r.json();if(!r.ok)throw new Error(d.error||("HTTP "+r.status));
+      m.textContent="تم الرفع — الصورة بانتظار موافقة الأدمن قبل ظهورها."}
+    catch(e){m.textContent=e.message}};
+});
+</script>
+</main><footer class="site-footer"><div class="wrap foot-grid"><div><strong>المكتبة الرقمية الذكية</strong><p>مكتبة شخصية — الكتب نسخك الخاصة، للاستخدام الشخصي فقط، ولا يجوز إعادة توزيعها.</p></div><div><h4>تصفح</h4><p><a href="books.html">كل الكتب</a> • <a href="category.html?cat=رعب">رعب</a> • <a href="authors.html">المؤلفون</a> • <a href="search.html">بحث متقدم</a></p><p><a href="favorites.html">المفضلة</a> • <a href="reading-list.html">اقرأ لاحقاً</a> • <a href="history.html">سجل القراءة</a></p></div><div><h4>المكتبة</h4><p><a href="about.html">عن المكتبة</a> • <a href="contact.html">تواصل معنا</a> • <a href="privacy.html">الخصوصية</a> • <a href="terms.html">الشروط</a> • <a href="admin.html">الإدارة</a></p><p class="muted">٥ كتب • تصنيف واحد: رعب • صيغة PDF</p></div></div><div class="wrap foot-bottom"><span>© 2026 المكتبة الرقمية الذكية</span><span id="footCount"></span></div></footer>
+<script src="assets/js/config.js"></script><script src="assets/js/app.js"></script><script src="assets/js/social.js"></script></body></html>
