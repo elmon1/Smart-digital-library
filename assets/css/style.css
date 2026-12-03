@@ -55,41 +55,35 @@ section{margin:28px 0} h2{font-family:var(--serif);font-size:28px;margin:0 0 12p
 #fsZoom button:active{background:rgba(20,16,12,.9)}
 .fs-arrow{position:fixed;top:50%;transform:translateY(-50%);z-index:5;width:52px;height:88px;font-size:34px;line-height:1;color:#fff;background:rgba(20,16,12,.55);border:1px solid rgba(255,255,255,.3);border-radius:12px;cursor:pointer}
 
-/* WhatsApp-style chat */
-.wa{max-width:920px;margin:0 auto;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:#0b141a}
-.wa-head{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#202c33;color:#e9edef}
-.wa-avatar{width:42px;height:42px;border-radius:50%;background:#00a884;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;flex:none}
+/* WhatsApp-style chat — same layout as WhatsApp, but in the library's
+   own warm gold theme (not WhatsApp's green). */
+.wa{max-width:920px;margin:0 auto;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg2)}
+.wa-head{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card);color:var(--text)}
+.wa-avatar{width:42px;height:42px;border-radius:50%;background:var(--accent);color:#12100e;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;flex:none}
 .wa-head-text{flex:1;min-width:0}
-.wa-head-text small{display:block;color:#8696a0;font-size:12px}
-.wa-rules{padding:8px 14px;background:#182229;color:#ffd279;font-size:13px;border-bottom:1px solid rgba(255,255,255,.06)}
-.wa-list{height:60vh;min-height:340px;overflow-y:auto;padding:16px 12px;display:flex;flex-direction:column;gap:8px;background:#0b141a;background-image:radial-gradient(rgba(255,255,255,.03) 1px,transparent 1px);background-size:22px 22px}
-.wa-day{align-self:center;background:#182229;color:#d1d7db;font-size:12px;padding:5px 12px;border-radius:8px}
-.wa-msg{max-width:78%;padding:7px 10px 18px;border-radius:10px;background:#202c33;color:#e9edef;position:relative;align-self:flex-start;box-shadow:0 1px 1px rgba(0,0,0,.3);white-space:pre-wrap;word-break:break-word}
-.wa-msg.out{align-self:flex-end;background:#005c4b}
+.wa-head-text small{display:block;color:var(--muted);font-size:12px}
+.wa-rules{padding:8px 14px;background:var(--bg2);color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
+.wa-list{height:60vh;min-height:340px;overflow-y:auto;padding:16px 12px;display:flex;flex-direction:column;gap:8px;background:var(--bg);background-image:radial-gradient(color-mix(in srgb,var(--accent) 12%,transparent) 1px,transparent 1px);background-size:22px 22px}
+.wa-day{align-self:center;background:var(--card);color:var(--muted);font-size:12px;padding:5px 12px;border-radius:8px}
+.wa-msg{max-width:78%;padding:7px 10px 18px;border-radius:10px;background:var(--card);color:var(--text);position:relative;align-self:flex-start;box-shadow:0 1px 1px rgba(0,0,0,.3);white-space:pre-wrap;word-break:break-word}
+.wa-msg.out{align-self:flex-end;background:var(--accent);color:#12100e}
+html[data-theme="light"] .wa-msg.out{color:#fff}
 .wa-name{font-size:13px;font-weight:700;margin-bottom:2px}
 .wa-text{font-size:15px;line-height:1.5}
-.wa-time{position:absolute;bottom:4px;inset-inline-end:8px;font-size:11px;color:rgba(233,237,239,.6)}
+.wa-time{position:absolute;bottom:4px;inset-inline-end:8px;font-size:11px;opacity:.65}
+.wa-ticks{font-size:12px;letter-spacing:-2px}
+.wa-ticks.seen{color:#53bdeb;opacity:1}
 .wa-img{max-width:100%;border-radius:8px;display:block;margin-bottom:4px}
-.wa-book{display:block;margin-top:4px;font-size:13px;color:#53bdeb;background:rgba(0,0,0,.2);padding:6px 8px;border-radius:8px}
-.wa-composer{display:flex;gap:8px;padding:10px;background:#202c33}
-.wa-composer input{flex:1;min-width:0;border-radius:24px;border:0;padding:10px 14px;background:#2a3942;color:#e9edef;outline:none}
-.wa-send{width:46px;height:46px;border-radius:50%;border:0;background:#00a884;color:#fff;font-size:20px;cursor:pointer;flex:none}
-.wa-attach{width:46px;height:46px;border-radius:50%;border:0;background:transparent;color:#8696a0;font-size:20px;cursor:pointer;flex:none}
-.wa-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:#111b21;color:#8696a0;font-size:13px}
+.wa-book{display:block;margin-top:4px;font-size:13px;color:var(--accent);background:rgba(0,0,0,.2);padding:6px 8px;border-radius:8px}
+.wa-composer{display:flex;gap:8px;padding:10px;background:var(--card)}
+.wa-composer input{flex:1;min-width:0;border-radius:24px;border:0;padding:10px 14px;background:var(--bg2);color:var(--text);outline:none}
+.wa-send{width:46px;height:46px;border-radius:50%;border:0;background:var(--accent);color:#12100e;font-size:20px;cursor:pointer;flex:none}
+html[data-theme="light"] .wa-send{color:#fff}
+.wa-attach{width:46px;height:46px;border-radius:50%;border:0;background:transparent;color:var(--muted);font-size:20px;cursor:pointer;flex:none}
+.wa-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:var(--bg2);color:var(--muted);font-size:13px}
 .wa-tools select{flex:1;min-width:160px}
 .wa-imgbtn{cursor:pointer}
 .wa-imgbtn input{position:fixed;bottom:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none}
-html[data-theme="light"] .wa{background:#efeae2}
-html[data-theme="light"] .wa-head{background:#008069}
-html[data-theme="light"] .wa-rules{background:#fff3d6;color:#7a5b00}
-html[data-theme="light"] .wa-list{background:#efeae2}
-html[data-theme="light"] .wa-day{background:#fff;color:#54656f}
-html[data-theme="light"] .wa-msg{background:#fff;color:#111b21}
-html[data-theme="light"] .wa-msg.out{background:#d9fdd3}
-html[data-theme="light"] .wa-time{color:rgba(17,27,33,.55)}
-html[data-theme="light"] .wa-composer{background:#f0f2f5}
-html[data-theme="light"] .wa-composer input{background:#fff;color:#111b21}
-html[data-theme="light"] .wa-tools{background:#f0f2f5}
 .fs-arrow-next{left:12px} .fs-arrow-prev{right:12px}
 .fs-arrow:active{background:rgba(20,16,12,.85)}
 .toc{list-style:none;padding:0} .toc li{padding:4px 0;border-bottom:1px dashed var(--line)} .toc button{background:none;border:none;color:var(--accent);cursor:pointer;font-family:inherit;text-align:right}
