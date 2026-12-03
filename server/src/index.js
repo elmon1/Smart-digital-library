@@ -34,7 +34,7 @@ loadEnv();
 const db = require('./db');
 const drive = require('./drive');
 const gemini = require('./gemini');
-const { requireAdmin } = require('./auth');
+const { requirePermission } = require('./accounts');
 const filesRouter = require('./files');
 const uploadRouter = require('./upload');
 const accountsRouter = require('./accounts');
@@ -144,7 +144,7 @@ app.post('/api/librarian', gemini.librarianRateLimit, async (req, res, next) => 
 
 // --- Sync -----------------------------------------------------------------
 
-app.post('/api/sync', requireAdmin, async (req, res, next) => {
+app.post('/api/sync', requirePermission('manageBooks'), async (req, res, next) => {
   try {
     const result = await drive.sync();
     return res.json(result);
@@ -161,11 +161,11 @@ app.get('/api/sync/status', (req, res) => {
 
 // --- Admin overrides ------------------------------------------------------
 
-app.get('/api/admin/overrides', requireAdmin, (req, res) => {
+app.get('/api/admin/overrides', requirePermission('manageBooks'), (req, res) => {
   res.json(db.readOverrides());
 });
 
-app.post('/api/admin/overrides', requireAdmin, (req, res) => {
+app.post('/api/admin/overrides', requirePermission('manageBooks'), (req, res) => {
   const { id, patch } = req.body || {};
   if (!id || typeof id !== 'string') {
     return res.status(400).json({ error: 'Field "id" (book id) is required.' });
