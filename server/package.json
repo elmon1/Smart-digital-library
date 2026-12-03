@@ -2,7 +2,8 @@
     "dependencies": {
         "cors": "^2.8.5",
         "express": "^4.21.2",
-        "googleapis": "^144.0.0"
+        "googleapis": "^144.0.0",
+        "multer": "^1.4.5-lts.1"
     },
     "description": "Backend for the Smart Digital Library platform: Drive sync, book catalog API, Gemini librarian.",
     "engines": {
