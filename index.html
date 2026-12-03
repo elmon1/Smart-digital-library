@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الرئيسية — المكتبة الرقمية الذكية</title><meta name="description" content="مكتبة رقمية شخصية — ٥ كتب رعب بصيغة PDF مع بحث ذكي وقارئ مدمج.">
+<meta property="og:title" content="الرئيسية — المكتبة الرقمية الذكية"><meta property="og:description" content="مكتبة رقمية شخصية — ٥ كتب رعب بصيغة PDF مع بحث ذكي وقارئ مدمج."><meta property="og:type" content="website">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12100e">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css"><script>
+document.addEventListener("DOMContentLoaded",async()=>{await loadBooks();
+ const ng=document.getElementById("newGrid"); skeleton(ng,5);
+ renderInto(ng,[...BOOKS].sort((a,b)=>b.addedAt.localeCompare(a.addedAt)).slice(0,5));
+ renderInto(document.getElementById("picksGrid"),BOOKS.slice(0,3));
+ renderInto(document.getElementById("recoGrid"),[...BOOKS].reverse().slice(0,3));
+ renderInto(document.getElementById("latestGrid"),BOOKS.slice(0,5));
+ const bod=bookOfDay(BOOKS); document.getElementById("bookOfDay").innerHTML=cardHTML(bod,BOOKS.indexOf(bod));
+ const counts=getReadCounts(); const most=[...BOOKS].sort((a,b)=>(counts[b.id]||0)-(counts[a.id]||0));
+ renderInto(document.getElementById("mostGrid"),most.slice(0,3)); document.getElementById("mostNote").textContent=Object.values(counts).reduce((a,b)=>a+b,0)?"حسب عدد مرات فتح الكتب على جهازك.":"لم تقرأ بعد — افتح أي كتاب وسيظهر هنا.";
+ const hist=getHistory(); if(hist.length){const last=hist[0]; const b=BOOKS.find(x=>x.id===last.id); if(b){document.getElementById("continueSec").hidden=false; document.getElementById("continueBox").innerHTML=`<p>آخر كتاب فتحته: <strong>${esc(b.title)}</strong> — صفحة ${last.page||1}. <a class="btn small" href="reader.html?id=${b.id}">أكمل من صفحة ${last.page||1}</a></p>`}}
+ const goal=lsGet("sdl_goal",null); const readThisMonth=new Set(hist.map(h=>h.id)).size;
+ document.getElementById("goalBox").innerHTML=goal?`<p>هدفك: ${goal} كتاب/شهر — قرأت ${readThisMonth} كتاباً هذا الشهر.</p><div class="progress"><i style="width:${Math.min(100,readThisMonth/goal*100)}%"></i></div><p><a href="history.html">تعديل الهدف من صفحة السجل</a></p>`:`<p>لم تحدد هدف قراءة بعد. <a href="history.html">حدد هدفك (كتب/شهر)</a></p>`;
+ const shelves=getShelves(); document.getElementById("shelfBox").innerHTML=shelves.length?shelves.map(s=>`<p>📚 <strong>${esc(s.name)}</strong> — ${s.books.length} كتاب</p>`).join(""):`<p class="muted">لا رفوف بعد. أنشئ رفاً من <a href="books.html">صفحة الكتب</a>.</p>`;
+ const hs=document.getElementById("heroSearch"); hs.addEventListener("input",()=>{const q=hs.value.trim(); const box=document.getElementById("heroResults"); if(!q){box.innerHTML="";return} renderInto(box,searchBooks(q).map(r=>r.book).slice(0,3))});
+});
+</script></head>
+<body><header class="site-header"><div class="wrap header-in"><a class="brand" href="index.html"><span class="brand-mark">م</span><span><strong>المكتبة الرقمية الذكية</strong><small>مكتبتك الخاصة — ٥ كتب • رعب</small></span></a><nav class="main-nav" id="mainNav"><a href="index.html" class="active">الرئيسية</a><a href="books.html" class="">الكتب</a><a href="search.html" class="">بحث متقدم</a><a href="librarian.html" class="">أمين المكتبة</a><a href="authors.html" class="">المؤلفون</a><a href="favorites.html" class="">المفضلة</a><a href="reading-list.html" class="">اقرأ لاحقاً</a><a href="history.html" class="">سجل القراءة</a><a href="about.html" class="">عن المكتبة</a><a href="admin.html" class="">الإدارة</a></nav><div class="header-actions"><button id="themeToggle" class="btn ghost" type="button" aria-label="تبديل المظهر">🌓 <span>فاتح / داكن</span></button><button class="btn ghost nav-toggle" type="button" onclick="document.getElementById('mainNav').classList.toggle('open')" aria-label="القائمة">☰</button></div></div></header><main class="wrap">
+<section class="hero"><h1>مكتبتك الخاصة،<br>بتركيزٍ أدبي</h1><p>خمسة كتب رعب بصيغة PDF، بحث عربي ذكي، قارئ مدمج، وأمين مكتبة يفهم سؤالك. كل شيء محفوظ على جهازك.</p>
+<div class="search-row"><input id="heroSearch" type="search" placeholder="ابحث بعنوان أو مؤلف… مثلاً: حسن الجندي" aria-label="بحث سريع"><button class="btn" type="button" onclick="location.href='search.html?q='+encodeURIComponent(document.getElementById('heroSearch').value)">بحث</button></div>
+<div id="heroResults" class="grid" style="margin-top:16px;text-align:right"></div></section>
+<section id="continueSec" hidden><h2>أكمل القراءة</h2><div id="continueBox"></div></section>
+<section><h2>📖 كتاب اليوم</h2><div id="bookOfDay"></div><p class="muted">يُختار تلقائياً حسب تاريخ اليوم (يوم السنة ÷ ٥) — يتغير كل يوم.</p></section>
+<section><h2>✨ أُضيفت حديثاً</h2><div id="newGrid" class="grid"></div></section>
+<section><h2>🔥 الأكثر قراءة</h2><div id="mostGrid" class="grid"></div><p class="muted" id="mostNote"></p></section>
+<section><h2>🏷️ التصنيفات</h2><div class="grid"><article class="card"><div class="card-body"><h3><a href="category.html?cat=رعب">رعب</a></h3><p class="muted">٥ كتب — التصنيف الوحيد في المكتبة حالياً.</p><a class="btn small" href="category.html?cat=رعب">تصفح الكتب</a></div></article></div></section>
+<section><h2>⭐ اختيارات المكتبة</h2><div id="picksGrid" class="grid"></div></section>
+<section><h2>💡 مقترحات لك</h2><div id="recoGrid" class="grid"></div></section>
+<section><h2>🆕 آخر ما أضافه المسؤول</h2><div id="latestGrid" class="grid"></div><p class="muted">كل الكتب أُضيفت في 2026-12-03.</p></section>
+<section><h2>🎯 هدف القراءة</h2><div id="goalBox"></div></section>
+<section><h2>📚 رفوفي</h2><div id="shelfBox"></div></section>
+</main><footer class="site-footer"><div class="wrap foot-grid"><div><strong>المكتبة الرقمية الذكية</strong><p>مكتبة شخصية — الكتب نسخك الخاصة، للاستخدام الشخصي فقط، ولا يجوز إعادة توزيعها.</p></div><div><h4>تصفح</h4><p><a href="books.html">كل الكتب</a> • <a href="category.html?cat=رعب">رعب</a> • <a href="authors.html">المؤلفون</a> • <a href="search.html">بحث متقدم</a></p><p><a href="favorites.html">المفضلة</a> • <a href="reading-list.html">اقرأ لاحقاً</a> • <a href="history.html">سجل القراءة</a></p></div><div><h4>المكتبة</h4><p><a href="about.html">عن المكتبة</a> • <a href="contact.html">تواصل معنا</a> • <a href="privacy.html">الخصوصية</a> • <a href="terms.html">الشروط</a> • <a href="admin.html">الإدارة</a></p><p class="muted">٥ كتب • تصنيف واحد: رعب • صيغة PDF</p></div></div><div class="wrap foot-bottom"><span>© 2026 المكتبة الرقمية الذكية</span><span id="footCount"></span></div></footer>
+<script src="assets/js/app.js"></script></body></html>
