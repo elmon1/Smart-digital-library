@@ -35,6 +35,7 @@ const db = require('./db');
 const drive = require('./drive');
 const gemini = require('./gemini');
 const { requirePermission } = require('./accounts');
+const { restoreFromDrive, backupToDrive, startBackupLoop, getBackupStatus } = require('./appdata');
 const filesRouter = require('./files');
 const uploadRouter = require('./upload');
 const accountsRouter = require('./accounts');
@@ -181,6 +182,24 @@ app.post('/api/admin/overrides', requirePermission('manageBooks'), (req, res) =>
   return res.json({ id, override: updated });
 });
 
+// --- Account backup (main admin only) -------------------------------------
+// Accounts/invites live in data/app-data.local.json, which the host's
+// ephemeral filesystem would wipe on restart — so the server also backs
+// it up to Drive (sdl-app-data.json) and restores it at startup.
+
+app.get('/api/admin/backup/status', requirePermission('manageBooks'), (req, res) => {
+  res.json(getBackupStatus());
+});
+
+app.post('/api/admin/backup', requirePermission('manageBooks'), async (req, res, next) => {
+  try {
+    const ok = await backupToDrive();
+    return res.json({ ok, ...getBackupStatus() });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 // --- Static frontend (local dev) ------------------------------------------
 // Block server internals, data files, and dotfiles before serving anything.
 const BLOCKED_STATIC_PREFIXES = ['/server', '/data', '/.git', '/node_modules'];
@@ -209,11 +228,21 @@ app.use((err, req, res, next) => {
 });
 
 if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`Smart Digital Library server listening on http://localhost:${PORT}`);
-    if (!gemini.isGeminiConfigured()) {
-      console.log('Note: GEMINI_API_KEY is not set — /api/librarian will answer 503.');
-    }
+  (async () => {
+    // Restore accounts/invites from the Drive backup before serving, so a
+    // fresh deploy never starts with an empty store when a backup exists.
+    const restored = await restoreFromDrive();
+    if (restored) console.log('Accounts restored from the Drive backup.');
+    startBackupLoop();
+    app.listen(PORT, () => {
+      console.log(`Smart Digital Library server listening on http://localhost:${PORT}`);
+      if (!gemini.isGeminiConfigured()) {
+        console.log('Note: GEMINI_API_KEY is not set — /api/librarian will answer 503.');
+      }
+    });
+  })().catch((err) => {
+    console.error('Startup failed:', err.message);
+    process.exit(1);
   });
 }
 
