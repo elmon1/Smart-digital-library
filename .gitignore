@@ -9,6 +9,8 @@ node_modules/
 # Local-only data
 *.local.json
 data/drive-manifest.local.json
+data/app-data.local.json
+server/data/chat-uploads/
 
 # Book files — private copies, personal use only, never in the repo
 *.pdf
