@@ -174,6 +174,25 @@ function baseName(fileName) {
 }
 
 /**
+ * Normalize a title for fuzzy matching: Arabic letters that are often
+ * typed differently (أ/إ/آ -> ا, ة -> ه, ى -> ي), diacritics removed,
+ * dashes/spaces collapsed. Exact equality fails too often on Drive
+ * filenames (e.g. "بن اسحاق" vs "بن إسحاق"), so matching must be
+ * tolerant — sizes are used as the strong tiebreaker.
+ */
+function normalizeTitle(value) {
+  return String(value || '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[ًٌٍَُِّْـ]/g, '')
+    .replace(/[-–—_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+/**
  * Run a full sync: Drive -> books.json + local manifest + sync log.
  * Returns the sync-log entry { timestamp, added, updated, removed, total, errors }.
  */
@@ -218,7 +237,7 @@ async function sync() {
       const matchIdx = catalog.findIndex(
         (b) =>
           !b.removed &&
-          b.title === baseName(file.name) &&
+          normalizeTitle(b.title) === normalizeTitle(baseName(file.name)) &&
           Number(b.sizeBytes) === Number(file.size) &&
           !claimed.has(String(b.id)),
       );
@@ -322,11 +341,14 @@ async function linkBookFile(book) {
   const folderId = process.env.DRIVE_ROOT_FOLDER_ID;
   if (!folderId) return null;
   const files = await listBooksInFolder(folderId);
-  const base = String(book.title || '').trim();
+  const base = normalizeTitle(book.title);
+  const size = Number(book.sizeBytes);
   const match =
     files.find(
-      (f) => baseName(f.name) === base && Number(f.size) === Number(book.sizeBytes),
-    ) || files.find((f) => baseName(f.name) === base);
+      (f) => normalizeTitle(baseName(f.name)) === base && Number(f.size) === size,
+    ) ||
+    files.find((f) => normalizeTitle(baseName(f.name)) === base) ||
+    files.find((f) => size > 0 && Number(f.size) === size);
   if (!match) return null;
   const manifest = db.readManifest();
   const entries = { ...(manifest.files || {}) };
