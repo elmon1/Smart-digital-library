@@ -1,5 +1,19 @@
 // Reader — PDF.js via CDN, with honest empty state when the backend file is unavailable.
 let pdfDoc=null,curPage=1,scale=1.2,totalPages=0,bookId=null,night=true;
+// Phone screens have 2-3 physical pixels per CSS pixel; render the PDF
+// bitmap at that density so the letters stay crisp instead of blurring.
+const DPR=Math.min(window.devicePixelRatio||1,3);
+// Scale that makes the page exactly as wide as its container — like a
+// proper phone PDF reader: full-width page, scroll vertically, no black
+// bars on the sides. In fullscreen the container is the screen itself.
+async function fitWidthScale(){
+  if(!pdfDoc)return scale;
+  const page=await pdfDoc.getPage(curPage);
+  const w=page.getViewport({scale:1}).width;
+  const wrap=document.getElementById("pdfWrap");
+  const avail=wrap.clientWidth-(document.fullscreenElement?0:48);
+  return Math.max(0.3,avail/w);
+}
 function qs(k){return new URLSearchParams(location.search).get(k)}
 function lastKey(id){return "sdl_last_page_"+id}
 async function initReader(){
@@ -23,6 +37,7 @@ async function initReader(){
     document.getElementById("readerControls").hidden=false;
     try{const outline=await pdfDoc.getOutline(); if(outline&&outline.length){const toc=document.getElementById("tocList");document.getElementById("tocBox").hidden=false;toc.innerHTML="";const walk=(items,depth)=>{items.forEach(it=>{const li=document.createElement("li");li.style.paddingInlineStart=(depth*14)+"px";const btn=document.createElement("button");btn.type="button";btn.textContent=it.title;btn.onclick=async()=>{try{const d=await pdfDoc.getDestination(it.dest);const ref=d[0];const idx=await pdfDoc.getPageIndex(ref);renderPage(idx+1)}catch(e){}};li.appendChild(btn);toc.appendChild(li);if(it.items&&it.items.length)walk(it.items,depth+1)})};walk(outline,0)}}catch(e){}
     incRead(bookId); logHistory(bookId,curPage);
+    scale=await fitWidthScale();
     renderPage(Math.min(curPage,totalPages));
   }catch(e){
     document.getElementById("readerEmpty").hidden=false;
@@ -32,8 +47,13 @@ async function initReader(){
 }
 async function renderPage(n){
   if(!pdfDoc)return; n=Math.max(1,Math.min(totalPages,n)); curPage=n;
-  const page=await pdfDoc.getPage(n); const vp=page.getViewport({scale});
+  // Render at the screen's real pixel density: on phones (DPR 2-3) a plain
+  // scale-1.2 bitmap gets stretched by the browser and the Arabic letters
+  // blur into each other ("الكلام داخل في بعضه"). `scale` stays the CSS
+  // size; the bitmap is scale*DPR and the canvas is sized back to CSS px.
+  const page=await pdfDoc.getPage(n); const vp=page.getViewport({scale:scale*DPR});
   const c=document.getElementById("pdfCanvas"); c.width=vp.width; c.height=vp.height;
+  c.style.width=(vp.width/DPR)+"px"; c.style.height=(vp.height/DPR)+"px";
   await page.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
   document.getElementById("pageLabel").textContent=`صفحة ${n} من ${totalPages}`;
   const fsLabel=document.getElementById("fsPageLabel"); if(fsLabel)fsLabel.textContent=`صفحة ${n} من ${totalPages}`;
@@ -73,7 +93,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   initReader();
   document.getElementById("zoomIn").onclick=()=>{scale=Math.min(3,scale+0.2);renderPage(curPage)};
   document.getElementById("zoomOut").onclick=()=>{scale=Math.max(0.5,scale-0.2);renderPage(curPage)};
-  document.getElementById("fitWidth").onclick=()=>{scale=1.0;renderPage(curPage)};
+  document.getElementById("fitWidth").onclick=async()=>{scale=await fitWidthScale();renderPage(curPage)};
   document.getElementById("prevPage").onclick=()=>renderPage(curPage-1);
   document.getElementById("nextPage").onclick=()=>renderPage(curPage+1);
   document.getElementById("jumpBtn").onclick=()=>renderPage(parseInt(document.getElementById("jumpInput").value,10)||1);
@@ -86,15 +106,8 @@ document.addEventListener("DOMContentLoaded",()=>{
   let scaleBeforeFs=null;
   async function applyFullscreenScale(){
     if(!pdfDoc)return;
-    try{
-      const page=await pdfDoc.getPage(curPage);
-      const vp=page.getViewport({scale:1});
-      // Fit the page to the screen (minus the bottom bar), never smaller
-      // than the current scale — so the page is as big as possible.
-      const fit=Math.min(window.innerWidth/vp.width,(window.innerHeight-70)/vp.height);
-      if(fit>scale)scale=fit;
-      renderPage(curPage);
-    }catch(e){/* keep current scale */}
+    try{scale=await fitWidthScale();renderPage(curPage)}
+    catch(e){/* keep current scale */}
   }
   function setFsUI(on){
     document.getElementById("fsZoom").hidden=!on;
