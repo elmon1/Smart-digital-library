@@ -1,0 +1,10 @@
+{
+  "name": "المكتبة الرقمية الذكية",
+  "short_name": "المكتبة",
+  "start_url": "index.html",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#12100e",
+  "theme_color": "#12100e"
+}
