@@ -44,7 +44,7 @@ section{margin:28px 0} h2{font-family:var(--serif);font-size:28px;margin:0 0 12p
 .msg{margin:10px 0;padding:10px 14px;border-radius:12px;max-width:90%} .msg.user{background:var(--accent);color:#12100e;margin-inline-start:auto} .msg.bot{background:var(--bg2)}
 .score{font-weight:700;color:var(--accent)}
 .reader-bar{position:sticky;top:64px;z-index:20;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
-.reader-bar input,.reader-bar select{width:auto} #pdfWrap{background:#000;border-radius:12px;overflow:auto;max-height:75vh;padding:var(--pad,24px);position:relative} #pdfWrap canvas{display:block;margin:0 auto 12px;max-width:100%;box-shadow:0 4px 24px rgba(0,0,0,.5)}
+.reader-bar input,.reader-bar select{width:auto} #pdfWrap{background:#000;border-radius:12px;overflow:auto;max-height:75vh;padding:var(--pad,24px);position:relative} #pdfWrap canvas{display:block;margin:0 auto 12px;box-shadow:0 4px 24px rgba(0,0,0,.5)}
 /* Fullscreen page turning: the overlay bar + side arrows live INSIDE #pdfWrap,
    so they are the only controls visible in fullscreen. Shown by JS on
    fullscreenchange; the :fullscreen rules size the canvas to the screen. */
