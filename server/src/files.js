@@ -30,12 +30,17 @@ router.get('/api/books/:id/file', async (req, res, next) => {
     const entry = Object.entries(manifest.files || {}).find(
       ([, value]) => value && String(value.bookId) === String(book.id),
     );
-    if (!entry) {
+    let driveFileId = entry ? entry[0] : null;
+    if (!driveFileId) {
+      // Fresh deploy: the manifest was never synced — link the book to
+      // its Drive file on demand instead of failing the reader.
+      driveFileId = await drive.linkBookFile(book);
+    }
+    if (!driveFileId) {
       return res.status(404).json({
         error: 'This book has no file linked yet. Run a Drive sync first.',
       });
     }
-    const driveFileId = entry[0];
 
     let stream;
     try {
