@@ -13,7 +13,7 @@ async function initReader(){
   try{
     if(typeof pdfjsLib==="undefined") throw new Error("PDF.js لم يُحمّل");
     pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-    const url="/api/books/"+bookId+"/file";
+    const url=apiUrl("/api/books/"+bookId+"/file");
     const task=pdfjsLib.getDocument(url); pdfDoc=await task.promise; totalPages=pdfDoc.numPages;
     document.getElementById("totalPages").textContent=totalPages;
     document.getElementById("readerEmpty").hidden=true;
