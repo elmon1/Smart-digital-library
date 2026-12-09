@@ -1,28 +1,30 @@
 'use strict';
 
 /**
- * index.js — Smart Digital Library server (Express).
+ * index.js — سيرفر المكتبة الرقمية الذكية (Express).
  *
- * Routes:
- *   GET  /api/health            — liveness + whether Gemini/sync are configured
- *   GET  /api/books             — catalog (overrides merged, removed hidden)
- *   GET  /api/books/:id         — one book
- *   GET  /api/categories        — categories with counts
- *   GET  /api/authors           — authors with counts
- *   GET  /api/books/:id/file    — stream the book PDF from Drive (see files.js)
- *   POST /api/librarian         — Gemini librarian (rate-limited; 503 if no key)
- *   POST /api/sync              — admin only, runs a Drive sync
- *   GET  /api/sync/status       — last sync log (or "never synced")
- *   GET  /api/admin/overrides   — admin only, list overrides
- *   POST /api/admin/overrides   — admin only, set/clear one override
+ * المسارات:
+ *   GET  /api/health            — حيوية + هل Gemini/Mزامنة مضبوطة
+ *   GET  /api/books             — الكتالوج (الأوفررايدز مدموجة، المحذوف مخفي)
+ *   GET  /api/books/:id         — كتاب واحد
+ *   GET  /api/categories        — التصنيفات مع العدّادات
+ *   GET  /api/authors           — المؤلفون مع العدّادات
+ *   GET  /api/books/:id/file    — بث PDF الكتاب من Drive (انظر files.js)
+ *   POST /api/librarian         — أمين مكتبة Gemini (محدود المعدل؛ 503 بلا مفتاح)
+ *   POST /api/sync              — أدمن فقط، يشغّل مزامنة Drive
+ *   GET  /api/sync/status       — سجل آخر مزامنة (أو "لم تُزامَن بعد")
+ *   GET  /api/admin/overrides   — أدمن فقط، سرد الأوفررايدز
+ *   POST /api/admin/overrides   — أدمن فقط، ضبط/مسح أوفررايد واحد
+ *   GET  /api/admin/backup/status — حالة النسخة الاحتياطية على Drive
+ *   POST /api/admin/backup      — نسخ احتياطي فوري إلى Drive
  *
- * Static serving of the repo root is for local dev convenience only.
- * Paths that must never be served over HTTP (/server, /data, dotfiles)
- * are blocked before the static middleware — in particular the local-only
- * Drive manifest (data/drive-manifest.local.json) is never reachable.
+ * التقديم الثابت لجذر الريبو لراحة التطوير المحلي فقط.
+ * المسارات التي يجب ألا تُقدَّم عبر HTTP أبداً (/server, /data، الملفات
+ * النقطية) تُحظر قبل وسيط التقديم الثابت — وعلى رأسها مانيفست Drive
+ * المحلي (data/drive-manifest.local.json) فهو غير قابل للوصول أبداً.
  *
- * Errors are always answered as JSON, without stack traces (stacks can
- * contain secrets or internal paths).
+ * الأخطاء تُجاب دائماً كـ JSON، بلا stack traces (قد تحوي أسراراً أو
+ * مسارات داخلية).
  */
 const path = require('path');
 const express = require('express');
@@ -45,14 +47,14 @@ const progressRouter = require('./progress');
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
-// CORS: FRONTEND_ORIGIN configures the allowed origin. The default "*"
-// is for local dev only — restrict it to the real frontend origin in prod.
+// CORS: FRONTEND_ORIGIN يضبط الأصل المسموح. الافتراضي "*" للتطوير
+// المحلي فقط — قيّده بأصل الواجهة الحقيقي في الإنتاج.
 const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || '*';
 app.use(cors({ origin: FRONTEND_ORIGIN }));
 
 app.use(express.json({ limit: '256kb' }));
 
-// --- Public catalog API (never leaks internal Drive fields) -------------
+// --- الـ API العام للكتالوج (لا يسرّب حقول Drive الداخلية أبداً) -------------
 
 app.get('/api/health', (req, res) => {
   res.json({
@@ -108,22 +110,22 @@ app.get('/api/authors', (req, res) => {
   res.json(Object.entries(counts).map(([name, count]) => ({ name, count })));
 });
 
-// PDF streaming (registered here; see files.js for the implementation).
+// بث PDF (مسجَّل هنا؛ انظر files.js للتنفيذ).
 app.use(filesRouter);
 
-// Book upload to Drive (see upload.js).
+// رفع كتاب إلى Drive (انظر upload.js).
 app.use(uploadRouter);
 
-// Accounts, invites, approvals (see accounts.js).
+// الحسابات والدعوات والموافقات (انظر accounts.js).
 app.use(accountsRouter);
 
-// Chat room (see social.js).
+// غرفة الشات (انظر social.js).
 app.use(socialRouter);
 
-// Daily tasks, achievements, bookmarks, reading progress (see progress.js).
+// المهام اليومية والإنجازات والإشارات وتقدم القراءة (انظر progress.js).
 app.use(progressRouter);
 
-// --- Librarian ------------------------------------------------------------
+// --- أمين المكتبة ------------------------------------------------------------
 
 app.post('/api/librarian', gemini.librarianRateLimit, async (req, res, next) => {
   try {
@@ -143,7 +145,7 @@ app.post('/api/librarian', gemini.librarianRateLimit, async (req, res, next) => 
   }
 });
 
-// --- Sync -----------------------------------------------------------------
+// --- المزامنة -----------------------------------------------------------------
 
 app.post('/api/sync', requirePermission('manageBooks'), async (req, res, next) => {
   try {
@@ -160,7 +162,7 @@ app.get('/api/sync/status', (req, res) => {
   return res.json({ synced: true, ...log });
 });
 
-// --- Admin overrides ------------------------------------------------------
+// --- أوفررايدز الأدمن ------------------------------------------------------
 
 app.get('/api/admin/overrides', requirePermission('manageBooks'), (req, res) => {
   res.json(db.readOverrides());
@@ -174,7 +176,7 @@ app.post('/api/admin/overrides', requirePermission('manageBooks'), (req, res) =>
   if (patch !== null && (typeof patch !== 'object' || Array.isArray(patch))) {
     return res.status(400).json({ error: 'Field "patch" must be an object, or null to clear the override.' });
   }
-  // Overrides only apply to books that exist in the catalog.
+  // الأوفررايدز تنطبق فقط على كتب موجودة في الكتالوج.
   if (!db.getBookById(id, { includeRemoved: true })) {
     return res.status(404).json({ error: 'Book not found.' });
   }
@@ -182,10 +184,10 @@ app.post('/api/admin/overrides', requirePermission('manageBooks'), (req, res) =>
   return res.json({ id, override: updated });
 });
 
-// --- Account backup (main admin only) -------------------------------------
-// Accounts/invites live in data/app-data.local.json, which the host's
-// ephemeral filesystem would wipe on restart — so the server also backs
-// it up to Drive (sdl-app-data.json) and restores it at startup.
+// --- النسخة الاحتياطية للحسابات (أدمن رئيسي / صلاحية manageBooks) ------------
+// الحسابات/الدعوات تعيش في data/app-data.local.json، وملفات المضيف المؤقتة
+// قد تمسحها عند إعادة التشغيل — لذلك ينسخها السيرفر أيضاً إلى Drive
+// (sdl-app-data.json) ويستعيدها عند التشغيل.
 
 app.get('/api/admin/backup/status', requirePermission('manageBooks'), (req, res) => {
   res.json(getBackupStatus());
@@ -200,8 +202,8 @@ app.post('/api/admin/backup', requirePermission('manageBooks'), async (req, res,
   }
 });
 
-// --- Static frontend (local dev) ------------------------------------------
-// Block server internals, data files, and dotfiles before serving anything.
+// --- الواجهة الثابتة (تطوير محلي) ------------------------------------------
+// حظر داخليات السيرفر وملفات البيانات والملفات النقطية قبل تقديم أي شيء.
 const BLOCKED_STATIC_PREFIXES = ['/server', '/data', '/.git', '/node_modules'];
 app.use((req, res, next) => {
   const urlPath = req.path || '';
@@ -215,12 +217,12 @@ app.use((req, res, next) => {
   return express.static(path.join(__dirname, '..', '..'))(req, res, next);
 });
 
-// --- Errors ---------------------------------------------------------------
-// Always JSON, never a stack trace (stacks can leak secrets/paths).
+// --- الأخطاء ---------------------------------------------------------------
+// دائماً JSON، بلا stack trace أبداً (قد تسرّب أسراراً/مسارات).
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   const status = Number(err.status) || 500;
-  // Log the message server-side only, with any key-like material redacted.
+  // تسجيل الرسالة على السيرفر فقط، مع تنقيح أي مادة شبيهة بالمفاتيح.
   console.error(`[${new Date().toISOString()}] ${req.method} ${req.path} -> ${status}: ${err.message}`);
   res.status(status).json({
     error: status >= 500 ? 'Internal server error.' : err.message || 'Request failed.',
@@ -229,8 +231,8 @@ app.use((err, req, res, next) => {
 
 if (require.main === module) {
   (async () => {
-    // Restore accounts/invites from the Drive backup before serving, so a
-    // fresh deploy never starts with an empty store when a backup exists.
+    // استعادة الحسابات/الدعوات من نسخة Drive قبل التقديم، حتى لا يبدأ
+    // نشر جديد بمخزن فارغ عندما توجد نسخة.
     const restored = await restoreFromDrive();
     if (restored) console.log('Accounts restored from the Drive backup.');
     startBackupLoop();
