@@ -1,0 +1,41 @@
+/* ============================================================
+   شات واتساب بثيم ذهبي — chat.css
+   نفس تخطيط واتساب (فقاعات، وقت، ✓/✓✓) بألوان المكتبة:
+   الذهبي بدل الأخضر، والورق الدافئ بدل خلفية واتساب.
+   ============================================================ */
+.wa{max-width:920px;margin:0 auto;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg2)}
+.wa-head{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card);color:var(--text)}
+.wa-avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(145deg,var(--accent),#a8841c);color:#14100a;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;flex:none;font-family:var(--serif)}
+.wa-head-text{flex:1;min-width:0}
+.wa-head-text strong{display:block;line-height:1.3}
+.wa-head-text small{display:block;color:var(--muted);font-size:12px}
+.wa-rules{padding:8px 14px;background:var(--bg2);color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
+.wa-list{height:60vh;min-height:340px;overflow-y:auto;padding:16px 12px;display:flex;flex-direction:column;gap:8px;background:var(--bg);background-image:radial-gradient(color-mix(in srgb,var(--accent) 12%,transparent) 1px,transparent 1px);background-size:22px 22px}
+.wa-day{align-self:center;background:var(--card);color:var(--muted);font-size:12px;padding:5px 12px;border-radius:8px;border:1px solid var(--line)}
+.wa-msg{max-width:78%;padding:7px 10px 18px;border-radius:10px;background:var(--card);color:var(--text);position:relative;align-self:flex-start;box-shadow:0 1px 1px rgba(0,0,0,.3);white-space:pre-wrap;word-break:break-word}
+.wa-msg.out{align-self:flex-end;background:linear-gradient(160deg,#d4af37,#c9a227);color:#14100a}
+html[data-theme="light"] .wa-msg.out{color:#fff8e6}
+.wa-name{font-size:13px;font-weight:700;margin-bottom:2px}
+.wa-text{font-size:15px;line-height:1.6}
+.wa-time{position:absolute;bottom:4px;inset-inline-end:8px;font-size:11px;opacity:.7;display:flex;gap:3px;align-items:center}
+.wa-ticks{font-size:13px;letter-spacing:-2px;line-height:1}
+.wa-ticks.seen{color:var(--info);opacity:1}
+.wa-msg.out .wa-ticks.seen{color:#1e7fa8}
+.wa-img{max-width:100%;border-radius:8px;display:block;margin-bottom:4px}
+.wa-book{display:block;margin-top:4px;font-size:13px;color:inherit;background:rgba(0,0,0,.14);padding:6px 8px;border-radius:8px}
+.wa-book:hover{text-decoration:none;filter:brightness(1.1)}
+.wa-composer{display:flex;gap:8px;padding:10px;background:var(--card);align-items:center}
+.wa-composer input{flex:1;min-width:0;border-radius:24px;border:0;padding:10px 14px;background:var(--bg2);color:var(--text);outline:none}
+.wa-send{width:46px;height:46px;border-radius:50%;border:0;background:var(--accent);color:#14100a;font-size:20px;cursor:pointer;flex:none;line-height:1}
+.wa-send:hover{filter:brightness(1.08)}
+.wa-attach{width:46px;height:46px;border-radius:50%;border:0;background:transparent;color:var(--muted);font-size:20px;cursor:pointer;flex:none}
+.wa-attach:hover{color:var(--accent)}
+/* قايمة المرفقات (تفتح بزر 📎): إرفاق غلاف كتاب أو رفع صورة */
+.wa-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--bg2);color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+.wa-tools select{flex:1;min-width:160px}
+.wa-imgbtn{cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--text);margin:0}
+.wa-imgbtn input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@media(max-width:700px){
+  .wa-msg{max-width:88%}
+  .wa-list{height:55vh;min-height:300px}
+}
