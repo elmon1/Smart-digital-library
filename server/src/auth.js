@@ -1,16 +1,19 @@
 'use strict';
 
 /**
- * auth.js — simple admin authentication.
+ * auth.js — مصادقة أدمن بسيطة عبر توكن مشترك.
  *
- * Roles: `user` (no token, read-only public API) vs `admin` (valid token).
- * There are no user accounts yet — admin access is a single shared token
- * from the ADMIN_TOKEN env var, sent as the `x-admin-token` header.
+ * الأدوار: `user` (بلا توكن، الـ API العام للقراءة فقط) مقابل `admin`
+ * (توكن صالح). لا توجد حسابات مستخدمين بعد — وصول الأدمن توكن مشترك
+ * واحد من متغير البيئة ADMIN_TOKEN، يُرسل في ترويسة `x-admin-token`.
  *
- * The comparison is timing-safe: both the presented token and the
- * configured token are SHA-256 hashed first (so tokens of different
- * lengths can still be compared in constant time), then compared with
- * crypto.timingSafeEqual. The token value is never logged.
+ * المقارنة آمنة زمنياً: التوكن المقدَّم والتوكن المضبوط يُحوَّلان إلى
+ * SHA-256 أولاً (حتى يمكن مقارنة توكنات بأطوال مختلفة في زمن ثابت)،
+ * ثم يُقارنان بـ crypto.timingSafeEqual. قيمة التوكن لا تُسجَّل أبداً.
+ *
+ * ملاحظة: ADMIN_TOKEN غير مضبوط افتراضياً (adminConfigured=false) —
+ * الدخول بالحسابات (Bearer) هو المسار الأساسي؛ توكن الأدمن احتياطي
+ * للطوارئ فقط.
  */
 const crypto = require('crypto');
 
@@ -26,7 +29,7 @@ function tokensEqual(presented, expected) {
   if (!presented || !expected) return false;
   const a = hashToken(presented);
   const b = hashToken(expected);
-  if (a.length !== b.length) return false; // SHA-256 digests are always equal length; defensive.
+  if (a.length !== b.length) return false; // خلاصات SHA-256 متساوية الطول دائماً؛ دفاعي.
   return crypto.timingSafeEqual(a, b);
 }
 
@@ -35,7 +38,7 @@ function isAdminRequest(req) {
   return tokensEqual(presented, getAdminToken());
 }
 
-/** Express middleware: reject with 401 unless a valid admin token is sent. */
+/** وسيط Express: رفض بـ 401 ما لم يُرسل توكن أدمن صالح. */
 function requireAdmin(req, res, next) {
   if (!getAdminToken()) {
     return res.status(503).json({
