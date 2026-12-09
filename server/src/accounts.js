@@ -1,38 +1,39 @@
 'use strict';
 
 /**
- * accounts.js — user accounts, invites, and admin approvals.
+ * accounts.js — حسابات المستخدمين، والدعوات، وموافقات الأدمن.
  *
- * Accounts:
- *   POST /api/auth/register — { name, email, password (min 6), inviteCode }.
- *     An invite code is required and single-use. The very first registered
- *     user becomes admin (role 'admin', status 'approved'); everyone else
- *     starts as status 'pending' until an admin approves them.
- *   POST /api/auth/login    — { email, password }. Returns a random Bearer
- *     token (only its SHA-256 hash is stored). Updates the daily login
- *     streak (+1 if yesterday, reset to 1 after a gap, unchanged if the
- *     user already logged in today) and marks today's "login" task done.
- *   GET  /api/auth/me       — the logged-in user's public profile.
- *   POST /api/auth/logout   — invalidates the current token.
+ * الحسابات:
+ *   POST /api/auth/register — { name, email, password (6 أحرف فأكثر), inviteCode }.
+ *     كود الدعوة مطلوب ويُستخدم مرة واحدة. أول مستخدم مسجَّل يصبح
+ *     أدمن (دور 'admin'، حالة 'approved')؛ الباقون يبدؤون بحالة
+ *     'pending' حتى يوافق عليهم أدمن.
+ *   POST /api/auth/login    — { email, password }. يعيد توكن Bearer
+ *     عشوائياً (يُخزَّن hash SHA-256 منه فقط). يحدّث ستريك الدخول
+ *     اليومي (+1 إن كان أمس، يعيد إلى 1 بعد فجوة، بلا تغيير إن دخل
+ *     اليوم أصلاً) ويعلّم مهمة الدخول اليومية منجزة.
+ *   GET  /api/auth/me       — الملف العام للمستخدم المسجَّل.
+ *   POST /api/auth/logout   — إبطال التوكن الحالي.
  *
- * Invites (site admin only — a user with role 'admin', or a valid
- * x-admin-token):
- *   POST   /api/admin/invites          — create a code (8 chars, no expiry,
- *     unlimited: the admin can create as many as they want). Body
- *     { role: 'user' | 'assistant-admin' }: an 'assistant-admin' code
- *     registers an assistant admin who is approved immediately and can
- *     approve users + moderate the chat, but cannot create invites.
- *   GET    /api/admin/invites          — list codes + role + usedBy + createdAt.
- *   DELETE /api/admin/invites/:code    — delete a code.
+ * الدعوات (أدمن الموقع فقط — مستخدم بدور 'admin'، أو x-admin-token صالح):
+ *   POST   /api/admin/invites          — إنشاء كود (8 أحرف، بلا انتهاء).
+ *     الجسم { role: 'user' | 'assistant-admin' }: كود 'assistant-admin'
+ *     يسجّل أدمن مساعداً موافَقاً فوراً بكل الصلاحيات الأربع ON.
+ *   GET    /api/admin/invites          — سرد الأكواد + الدور + usedBy + createdAt.
+ *   DELETE /api/admin/invites/:code    — حذف كود.
  *
- * Approvals (moderators: admin + assistant admins):
- *   GET  /api/admin/users              — list users + status.
- *   POST /api/admin/users/:id/approve  — status -> approved.
- *   POST /api/admin/users/:id/reject   — status -> rejected.
+ * الموافقات (المشرفون: الأدمن + الأدمن المساعدون بالصلاحية):
+ *   GET  /api/admin/users              — سرد المستخدمين + الحالة.
+ *   POST /api/admin/users/:id/approve  — الحالة -> approved.
+ *   POST /api/admin/users/:id/reject   — الحالة -> rejected.
  *
- * Passwords are bcrypt hashes; Bearer tokens are random 32-byte hex
- * strings, stored only as SHA-256 hashes. Public user objects never
- * include passwordHash or token hashes.
+ * صلاحيات الأدمن المساعد (الأدمن الرئيسي وحده يغيّرها):
+ *   GET  /api/admin/permissions        — قائمة الصلاحيات الأربع.
+ *   POST /api/admin/users/:id/permissions — ضبط مفاتيح مساعد واحد.
+ *
+ * كلمات المرور hashes bcrypt؛ توكنات Bearer سلاسل hex عشوائية 32 بايت،
+ * تُخزَّن hash SHA-256 فقط. كائنات المستخدم العامة لا تحوي أبداً
+ * passwordHash ولا hashes التوكنات.
  */
 const crypto = require('crypto');
 const express = require('express');
@@ -87,7 +88,7 @@ function findUserByToken(data, token) {
   return data.users.find((u) => u.id === session.userId) || null;
 }
 
-/** Attach req.user when a valid Bearer token is sent (any status). */
+/** إرفاق req.user عند إرسال توكن Bearer صالح (أي حالة). */
 function requireUser(req, res, next) {
   const header = req.get('authorization') || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
@@ -99,7 +100,7 @@ function requireUser(req, res, next) {
   return next();
 }
 
-/** Like requireUser, but the account must be approved by an admin. */
+/** مثل requireUser، لكن الحساب يجب أن يكون موافَقاً عليه من أدمن. */
 function requireApprovedUser(req, res, next) {
   requireUser(req, res, () => {
     if (req.user.status !== 'approved') {
@@ -110,9 +111,8 @@ function requireApprovedUser(req, res, next) {
 }
 
 /**
- * Site admin: either a logged-in user with role 'admin', or a valid
- * x-admin-token (the shared ADMIN_TOKEN env var, see auth.js).
- * Sets req.user when a Bearer token is present.
+ * أدمن الموقع: إما مستخدم مسجَّل بدور 'admin'، أو x-admin-token صالح.
+ * يضبط req.user عند وجود توكن Bearer.
  */
 function requireSiteAdmin(req, res, next) {
   const header = req.get('authorization') || '';
@@ -132,10 +132,10 @@ function requireSiteAdmin(req, res, next) {
 }
 
 /**
- * Moderator: the main admin, an assistant admin (role 'assistant-admin'),
- * or a valid x-admin-token. Assistant admins can approve users and
- * moderate the chat, but cannot create invites or manage roles — only
- * the main admin can do that.
+ * مشرف: الأدمن الرئيسي، أو أدمن مساعد (دور 'assistant-admin')، أو
+ * x-admin-token صالح. الأدمن المساعد يمكنه الموافقة على المستخدمين
+ * ورقابة الشات، لكن لا ينشئ دعوات ولا يدير الأدوار — الأدمن الرئيسي
+ * وحده يفعل ذلك.
  */
 function requireModerator(req, res, next) {
   const header = req.get('authorization') || '';
@@ -159,15 +159,14 @@ function requireModerator(req, res, next) {
 }
 
 /**
- * Permissions for assistant admins. The main admin gets every permission
- * implicitly. An assistant admin starts with ALL permissions on, and the
- * main admin can switch each one off/on per assistant (see the
- * /api/admin/users/:id/permissions endpoints below).
+ * صلاحيات الأدمن المساعد. الأدمن الرئيسي يحصل على كل صلاحية ضمناً.
+ * الأدمن المساعد يبدأ بكل الصلاحيات ON، والأدمن الرئيسي يمكنه إيقاف/
+ * تشغيل كل واحدة لكل مساعد (انظر مسارات /api/admin/users/:id/permissions).
  *
- *   invites      — create/delete invite codes
- *   approveUsers — approve/reject new accounts
- *   moderateChat — delete chat messages, approve/reject uploaded images
- *   manageBooks  — run a Drive sync, edit book data (overrides)
+ *   invites      — إنشاء/حذف أكواد دعوة
+ *   approveUsers — الموافقة على/رفض حسابات جديدة
+ *   moderateChat — حذف رسائل الشات، الموافقة على/رفض الصور المرفوعة
+ *   manageBooks  — تشغيل مزامنة Drive، تعديل بيانات الكتب (أوفررايدز)
  */
 const PERMISSIONS = ['invites', 'approveUsers', 'moderateChat', 'manageBooks'];
 
@@ -177,13 +176,13 @@ function defaultPermissions() {
   return out;
 }
 
-/** Effective permissions of a user (main admin: everything on). */
+/** الصلاحيات الفعلية لمستخدم (الأدمن الرئيسي: كل شيء ON). */
 function effectivePermissions(user) {
   if (!user) return {};
   if (user.role === 'admin') return defaultPermissions();
   const stored = user.permissions && typeof user.permissions === 'object' ? user.permissions : {};
   const out = {};
-  for (const p of PERMISSIONS) out[p] = stored[p] !== false; // Missing = on (back-compat).
+  for (const p of PERMISSIONS) out[p] = stored[p] !== false; // المفقود = ON (توافقية رجعية).
   return out;
 }
 
@@ -192,8 +191,8 @@ function hasPermission(user, perm) {
 }
 
 /**
- * Require one permission: passes for the main admin, a valid
- * x-admin-token, or an approved assistant admin whose permission is on.
+ * اشتراط صلاحية واحدة: يمر الأدمن الرئيسي، أو x-admin-token صالح،
+ * أو أدمن مساعد موافَق عليه وصلاحيته ON.
  */
 function requirePermission(perm) {
   return (req, res, next) => {
@@ -229,7 +228,7 @@ function markLoginTask(data, userId) {
   data.tasks[userId][today].login = { completed: true, at: new Date().toISOString() };
 }
 
-// --- Auth -----------------------------------------------------------------
+// --- المصادقة ---------------------------------------------------------------
 
 router.post('/api/auth/register', async (req, res, next) => {
   try {
@@ -246,8 +245,8 @@ router.post('/api/auth/register', async (req, res, next) => {
     }
     const data = readAppData();
     const isFirstUser = data.users.length === 0;
-    // The very first user bootstraps the library: no invite exists yet,
-    // so they register without one and become the admin.
+    // أول مستخدم يمهّد المكتبة: لا دعوة موجودة بعد، فيسجّل بلا دعوة
+    // ويصبح الأدمن.
     let invite = null;
     if (!isFirstUser) {
       if (!code) return res.status(400).json({ error: 'An invite code is required to register.' });
@@ -260,9 +259,8 @@ router.post('/api/auth/register', async (req, res, next) => {
     }
 
     const passwordHash = await bcrypt.hash(String(password), 10);
-    // An assistant-admin invite is pre-trusted by the admin who made it:
-    // the account is approved immediately. A normal invite still waits
-    // for approval.
+    // دعوة الأدمن المساعد موثوقة مسبقاً من الأدمن الذي أنشأها:
+    // الحساب موافَق فوراً. الدعوة العادية تنتظر الموافقة.
     const inviteRole = invite && invite.role === 'assistant-admin' ? 'assistant-admin' : 'user';
     const user = {
       id: nextId(data, 'user', 'u'),
@@ -312,10 +310,10 @@ router.post('/api/auth/login', async (req, res, next) => {
       return res.status(403).json({ error: 'This account was rejected by an admin.' });
     }
 
-    // Daily login streak.
+    // ستريك الدخول اليومي.
     const today = todayStr();
     if (user.lastLoginDate === today) {
-      // Same day: streak unchanged.
+      // نفس اليوم: الستريك بلا تغيير.
     } else if (user.lastLoginDate === yesterdayStr()) {
       user.streak = (user.streak || 0) + 1;
     } else {
@@ -346,12 +344,11 @@ router.post('/api/auth/logout', requireUser, (req, res) => {
   return res.json({ ok: true });
 });
 
-// --- Invites (site admin) ---------------------------------------------------
+// --- الدعوات (أدمن الموقع) ---------------------------------------------------
 
 router.post('/api/admin/invites', requirePermission('invites'), (req, res) => {
   const data = req.appData;
-  // role: 'user' (reader invite) or 'assistant-admin' (assistant admin
-  // invite). Only the main admin can create invites.
+  // الدور: 'user' (دعوة قارئ) أو 'assistant-admin' (دعوة أدمن مساعد).
   const role = req.body && req.body.role === 'assistant-admin' ? 'assistant-admin' : 'user';
   const invite = {
     code: newInviteCode(data),
@@ -383,7 +380,7 @@ router.delete('/api/admin/invites/:code', requirePermission('invites'), (req, re
   return res.json({ ok: true, deleted: code });
 });
 
-// --- User approvals (moderators: admin + assistant admins with the permission) ---------------
+// --- موافقات المستخدمين (المشرفون: الأدمن + الأدمن المساعدون بالصلاحية) ------
 
 router.get('/api/admin/users', requirePermission('approveUsers'), (req, res) => {
   return res.json((req.appData.users || []).map(publicUser));
@@ -407,11 +404,11 @@ router.post('/api/admin/users/:id/reject', requirePermission('approveUsers'), (r
   return res.json({ user: publicUser(user) });
 });
 
-// --- Assistant-admin permissions (main admin only) -----------------------
-// GET the permission list + one assistant's current switches; POST to set
-// them: body { permissions: { invites, approveUsers, moderateChat,
-// manageBooks } } — each true/false. Only assistant-admin accounts can
-// have switches; the main admin always has everything.
+// --- صلاحيات الأدمن المساعد (الأدمن الرئيسي فقط) -----------------------------
+// GET قائمة الصلاحيات؛ POST لضبطها: الجسم
+// { permissions: { invites, approveUsers, moderateChat, manageBooks } }
+// كل واحدة true/false. المفاتيح للأدمن المساعد فقط؛ الأدمن الرئيسي
+// يحصل على كل شيء دائماً.
 
 router.get('/api/admin/permissions', requireSiteAdmin, (req, res) => {
   return res.json({ permissions: PERMISSIONS });
