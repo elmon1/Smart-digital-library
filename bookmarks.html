@@ -1,25 +1,26 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="dark">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>إشاراتي المرجعية — المكتبة الرقمية الذكية</title><meta name="description" content="إشاراتك المرجعية في الكتب — بشكل ثلاثي الأبعاد أو ورقي."><meta property="og:title" content="إشاراتي المرجعية — المكتبة الرقمية الذكية"><meta property="og:description" content="إشاراتك المرجعية في الكتب — بشكل ثلاثي الأبعاد أو ورقي."><meta property="og:type" content="website"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12100e"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="assets/css/style.css"></head>
-<body><header class="site-header"><div class="wrap header-in"><a class="brand" href="index.html"><span class="brand-mark">م</span><span><strong>المكتبة الرقمية الذكية</strong><small>مكتبتك الخاصة — ٥ كتب • رعب</small></span></a><nav class="main-nav" id="mainNav"><a href="index.html" class="">الرئيسية</a><a href="books.html" class="">الكتب</a><a href="search.html" class="">بحث متقدم</a><a href="librarian.html" class="">أمين المكتبة</a><a href="authors.html" class="">المؤلفون</a><a href="favorites.html" class="">المفضلة</a><a href="reading-list.html" class="">اقرأ لاحقاً</a><a href="history.html" class="">سجل القراءة</a><a href="about.html" class="">عن المكتبة</a><a href="auth.html" class="">الدخول</a><a href="chat.html" class="">الشات</a><a href="tasks.html" class="">المهام</a><a href="achievements.html" class="">الإنجازات</a><a href="bookmarks.html" class="active">إشاراتي</a><a href="admin.html" class="">الإدارة</a></nav><div class="header-actions"><span id="authArea"></span><button id="uploadBtn" class="btn ghost" type="button" aria-label="رفع كتاب">⬆ <span>رفع كتاب</span></button><button id="themeToggle" class="btn ghost" type="button" aria-label="تبديل المظهر">🌓 <span>فاتح / داكن</span></button><button class="btn ghost nav-toggle" type="button" onclick="document.getElementById('mainNav').classList.toggle('open')" aria-label="القائمة">☰</button></div></div></header>
+<title>إشاراتي المرجعية — المكتبة الرقمية الذكية</title><meta name="description" content="إشاراتك المرجعية في الكتب — بشكل ثلاثي الأبعاد أو ورقي.">
+<meta property="og:title" content="إشاراتي المرجعية — المكتبة الرقمية الذكية"><meta property="og:description" content="إشاراتك المرجعية في الكتب — بشكل ثلاثي الأبعاد أو ورقي."><meta property="og:type" content="website">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#14100e">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("sdl_theme")||"dark")}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/design.css">
+</head>
+<body data-page="bookmarks">
+<header class="site-header"><div class="wrap header-in"><a class="brand" href="index.html"><span class="brand-mark">م</span><span><strong>المكتبة الرقمية الذكية</strong><small>مكتبتك الخاصة — ٥ كتب • رعب</small></span></a><nav class="main-nav" id="mainNav"><a href="index.html" class="">الرئيسية</a><a href="books.html" class="">الكتب</a><a href="search.html" class="">بحث متقدم</a><a href="librarian.html" class="">أمين المكتبة</a><a href="authors.html" class="">المؤلفون</a><a href="favorites.html" class="">المفضلة</a><a href="reading-list.html" class="">اقرأ لاحقاً</a><a href="history.html" class="">سجل القراءة</a><a href="about.html" class="">عن المكتبة</a><a href="auth.html" class="">الدخول</a><a href="chat.html" class="">الشات</a><a href="tasks.html" class="">المهام</a><a href="achievements.html" class="">الإنجازات</a><a href="bookmarks.html" class="active">إشاراتي</a><a href="admin.html" class="">الإدارة</a></nav><div class="header-actions"><span id="authArea"></span><label class="btn ghost upload-label" aria-label="رفع كتاب">⬆ <span>رفع كتاب</span><input id="uploadInput" type="file" accept=".pdf,application/pdf"></label><button id="themeToggle" class="btn ghost" type="button" aria-label="تبديل المظهر">🌓 <span>فاتح / داكن</span></button><button class="btn ghost nav-toggle" type="button" aria-label="القائمة">☰</button></div></div></header>
 <main class="wrap">
 
 <h1>🔖 إشاراتي المرجعية</h1>
 <p class="muted">إشاراتك تحفظ مكانك في الكتاب. اختر شكلها: <strong>3D</strong> أو <strong>ورق</strong> عند الحفظ من القارئ.</p>
 <div id="bmNeedLogin" class="empty" hidden><p>سجّل دخولك أولاً لعرض إشاراتك. <a class="btn" href="auth.html">الدخول</a></p></div>
 <div id="bmList" class="grid"></div>
-<script>
-async function loadBM(){
-  try{const list=await apiGet("/api/bookmarks");
-    const el=document.getElementById("bmList");
-    if(!list.length){el.innerHTML='<div class="empty">لا توجد إشارات بعد — افتح كتاباً في القارئ واضغط «احفظ إشارة مرجعية».</div>';return}
-    const byBook={};list.forEach(b=>{(byBook[b.bookId]=byBook[b.bookId]||[]).push(b)});
-    el.innerHTML=Object.entries(byBook).map(([bid,items])=>'<article class="card"><div class="card-body"><h3>📖 '+esc(items[0].bookTitle||bid)+'</h3>'+items.map(b=>'<p>'+(b.style==="3d"?'🧊 <span class="tag">3D</span>':'📄 <span class="tag">ورق</span>')+' صفحة '+b.page+(b.note?' — '+esc(b.note):'')+' <a class="btn ghost small" href="reader.html?id='+esc(b.bookId)+'&page='+b.page+'">متابعة القراءة</a> <button class="btn ghost small" type="button" data-del="'+b.id+'">حذف</button></p>').join("")+'</div></article>').join("");
-    document.querySelectorAll("[data-del]").forEach(btn=>btn.onclick=async()=>{try{await apiDelete("/api/bookmarks/"+btn.dataset.del);await loadBM()}catch(e){showToast(e.message)}});
-  }catch(e){showToast(e.message)}
-}
-document.addEventListener("DOMContentLoaded",async()=>{if(!requireLogin())return;await loadBM()});
-</script>
-</main><footer class="site-footer"><div class="wrap foot-grid"><div><strong>المكتبة الرقمية الذكية</strong><p>مكتبة شخصية — الكتب نسخك الخاصة، للاستخدام الشخصي فقط، ولا يجوز إعادة توزيعها.</p></div><div><h4>تصفح</h4><p><a href="books.html">كل الكتب</a> • <a href="category.html?cat=رعب">رعب</a> • <a href="authors.html">المؤلفون</a> • <a href="search.html">بحث متقدم</a></p><p><a href="favorites.html">المفضلة</a> • <a href="reading-list.html">اقرأ لاحقاً</a> • <a href="history.html">سجل القراءة</a></p></div><div><h4>المكتبة</h4><p><a href="about.html">عن المكتبة</a> • <a href="contact.html">تواصل معنا</a> • <a href="privacy.html">الخصوصية</a> • <a href="terms.html">الشروط</a> • <a href="admin.html">الإدارة</a></p><p class="muted">٥ كتب • تصنيف واحد: رعب • صيغة PDF</p></div></div><div class="wrap foot-bottom"><span>© 2026 المكتبة الرقمية الذكية</span><span id="footCount"></span></div></footer>
-<script src="assets/js/config.js"></script><script src="assets/js/app.js"></script><script src="assets/js/social.js"></script></body></html>
+
+</main>
+<footer class="site-footer"><div class="wrap foot-grid"><div><strong>المكتبة الرقمية الذكية</strong><p>مكتبة شخصية — الكتب نسخك الخاصة، للاستخدام الشخصي فقط، ولا يجوز إعادة توزيعها.</p></div><div><h4>تصفح</h4><p><a href="books.html">كل الكتب</a> • <a href="category.html?cat=رعب">رعب</a> • <a href="authors.html">المؤلفون</a> • <a href="search.html">بحث متقدم</a></p><p><a href="favorites.html">المفضلة</a> • <a href="reading-list.html">اقرأ لاحقاً</a> • <a href="history.html">سجل القراءة</a></p></div><div><h4>المكتبة</h4><p><a href="about.html">عن المكتبة</a> • <a href="contact.html">تواصل معنا</a> • <a href="privacy.html">الخصوصية</a> • <a href="terms.html">الشروط</a> • <a href="admin.html">الإدارة</a></p><p class="muted">٥ كتب • تصنيف واحد: رعب • صيغة PDF</p></div></div><div class="wrap foot-bottom"><span>© 2026 المكتبة الرقمية الذكية</span><span id="footCount"></span></div></footer>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/social.js"></script>
+</body></html>
