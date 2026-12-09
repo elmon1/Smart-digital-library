@@ -1,29 +1,33 @@
 'use strict';
 
 /**
- * social.js — the library chat room.
+ * social.js — غرفة شات المكتبة.
  *
- * Rules (set by the library owner):
- *   - Only logged-in, admin-approved users can read or write.
- *   - Text messages may NOT contain any digit (Latin 0-9 or Arabic-Indic
- *     ٠-٩) — a message with a digit is rejected with 400. This keeps phone
- *     numbers and similar out of the chat.
- *   - A message may attach a book cover from the catalog (bookId) — the
- *     cover is shown from the catalog, never as a free image.
- *   - Image uploads (POST /api/chat/upload) are stored on the server and
- *     start as 'pending': an admin must approve them before anyone can
- *     open them. Only admins can view pending uploads (to moderate them).
- *   - Text messages are approved automatically (they already passed the
- *     digit filter); admins can still delete any message.
+ * قواعد (وضعها مالك المكتبة):
+ *   - القراءة والكتابة للمستخدمين المسجَّلين الموافَق عليهم فقط.
+ *   - الرسائل النصية لا يجوز أن تحوي أي رقم (لاتيني 0-9 أو عربي مشرقي
+ *     ٠-٩) — رسالة فيها رقم تُرفض بـ 400. هذا يبقي أرقام الهواتف
+ *     وما شابهها خارج الشات.
+ *   - الرسالة قد تُرفق غلاف كتاب من الكتالوج (bookId) — الغلاف يُعرض
+ *     من الكتالوج، لا كصورة حرة أبداً.
+ *   - رفع الصور (POST /api/chat/upload) يُخزَّن على السيرفر ويبدأ
+ *     بحالة 'pending': يجب أن يوافق عليه أدمن قبل أن يفتحه أحد.
+ *     الأدمن وحده يستطيع معاينة الرفوعات المعلّقة (للرقابة).
+ *   - الرسائل النصية موافَق عليها تلقائياً (اجتازت مرشح الأرقام
+ *     أصلاً)؛ والأدمن يستطيع حذف أي رسالة.
  *
- *   GET  /api/chat/messages            — last 100 (approved only for
- *     regular users; admins see pending ones too).
+ *   GET  /api/chat/messages            — آخر 100 (الموافَق عليها فقط
+ *     للمستخدمين العاديين؛ الأدمن يرى المعلّقة أيضاً).
  *   POST /api/chat/messages            — { text, bookId? }.
- *   POST /api/chat/upload              — image file (max 5 MB), pending.
- *   GET  /api/chat/uploads/:id         — the image, only after approval
- *     (or to an admin previewing it for moderation).
+ *   POST /api/chat/seen                — { lastId } إيصالات قراءة.
+ *   POST /api/chat/upload              — ملف صورة (حد 5 ميجا)، معلّق.
+ *   GET  /api/chat/uploads/:id         — الصورة، بعد الموافقة فقط
+ *     (أو لأدمن يعاينها للرقابة).
  *   POST /api/admin/chat/messages/:id/approve|delete
  *   POST /api/admin/chat/uploads/:id/approve|delete
+ *
+ * إصلاح عن الأصل: معالج POST /api/chat/seen كان يستدعي `next(err)`
+ * في catch و`next` غير معرّف أصلاً — أُضيف المعامل هنا.
  */
 const fs = require('fs');
 const path = require('path');
@@ -55,9 +59,9 @@ function extFor(mimeType) {
 
 function publicMessage(msg, data, idxMap) {
   const book = msg.bookId ? db.getBookById(msg.bookId) : null;
-  // seenBy: how many OTHER users have loaded the chat past this message
-  // (their last-seen message sorts at or after this one). Drives the ✓✓
-  // "read" ticks in the WhatsApp-style chat.
+  // seenBy: كم مستخدماً آخر حمّل الشات حتى هذه الرسالة أو بعدها
+  // (آخر رسالة شاهدها ترتب عند هذه الرسالة أو بعدها). يقود علامتي
+  // ✓✓ "مقروءة" في الشات بأسلوب واتساب.
   let seenBy = 0;
   if (idxMap && data.chatSeen) {
     const myIdx = idxMap.get(String(msg.id));
@@ -96,7 +100,7 @@ function publicUpload(rec) {
   };
 }
 
-// --- Messages ---------------------------------------------------------------
+// --- الرسائل -----------------------------------------------------------------
 
 router.get('/api/chat/messages', requireApprovedUser, (req, res) => {
   const data = req.appData;
@@ -107,12 +111,12 @@ router.get('/api/chat/messages', requireApprovedUser, (req, res) => {
   return res.json(visible.map((m) => publicMessage(m, data, idxMap)));
 });
 
-// --- Read receipts ("seen") -------------------------------------------------
-// The client reports the last message id it displayed; the server counts,
-// per message, how many other users have seen past it. Own messages then
-// show ✓ (sent) or ✓✓ blue (seen) in the chat UI.
+// --- إيصالات القراءة ("seen") ------------------------------------------------
+// العميل يبلّغ عن آخر id رسالة عرضها؛ السيرفر يحسب، لكل رسالة، كم
+// مستخدماً آخر شاهد حتى بعدها. فتظهر رسائل المستخدم نفسه بعلامة ✓
+// (أُرسلت) أو ✓✓ زرقاء (شُاهدت) في واجهة الشات.
 
-router.post('/api/chat/seen', requireApprovedUser, (req, res) => {
+router.post('/api/chat/seen', requireApprovedUser, (req, res, next) => {
   try {
     const { lastId } = req.body || {};
     if (!lastId) return res.status(400).json({ error: 'Field "lastId" is required.' });
@@ -152,9 +156,9 @@ router.post('/api/chat/messages', requireApprovedUser, (req, res, next) => {
       createdAt: new Date().toISOString(),
     };
     data.chatMessages.push(msg);
-    // Keep the room bounded: drop the oldest messages beyond 500.
+    // إبقاء الغرفة محدودة: إسقاط أقدم الرسائل بعد 500.
     if (data.chatMessages.length > 500) data.chatMessages = data.chatMessages.slice(-500);
-    // Chat activity counts toward achievements.
+    // نشاط الشات يُحتسب نحو الإنجازات.
     data.counters[req.user.id] = data.counters[req.user.id] || {};
     data.counters[req.user.id].chat_messages = (data.counters[req.user.id].chat_messages || 0) + 1;
     writeAppData(data);
@@ -164,7 +168,7 @@ router.post('/api/chat/messages', requireApprovedUser, (req, res, next) => {
   }
 });
 
-// --- Image uploads (admin approval required before anyone can open) --------
+// --- رفع الصور (موافقة أدمن مطلوبة قبل أن يفتحها أحد) ------------------------
 
 router.post('/api/chat/upload', requireApprovedUser, imageUpload.single('file'), (req, res, next) => {
   try {
@@ -201,7 +205,7 @@ router.get('/api/chat/uploads/:id', (req, res, next) => {
     const rec = (data.chatUploads || []).find((u) => String(u.id) === String(req.params.id));
     if (!rec) return res.status(404).json({ error: 'Upload not found.' });
     if (rec.status !== 'approved') {
-      // Only an admin previewing it for moderation may open a pending file.
+      // أدمن يعاينها للرقابة فقط هو من يفتح ملفاً معلّقاً.
       const { isAdminRequest } = require('./auth');
       if (!isAdminRequest(req)) {
         const header = req.get('authorization') || '';
@@ -224,7 +228,7 @@ router.get('/api/chat/uploads/:id', (req, res, next) => {
   }
 });
 
-// --- Admin moderation --------------------------------------------------------
+// --- رقابة الأدمن --------------------------------------------------------------
 
 router.get('/api/admin/chat/uploads', requirePermission('moderateChat'), (req, res) => {
   const data = req.appData;
@@ -254,8 +258,8 @@ router.post('/api/admin/chat/uploads/:id/approve', requirePermission('moderateCh
   const rec = (data.chatUploads || []).find((u) => String(u.id) === String(req.params.id));
   if (!rec) return res.status(404).json({ error: 'Upload not found.' });
   rec.status = 'approved';
-  // The approved image becomes a real message in the chat stream, so
-  // everyone sees it as an image bubble (WhatsApp-style).
+  // الصورة الموافَق عليها تصبح رسالة حقيقية في تدفق الشات، فيراها
+  // الجميع كفقاعة صورة (بأسلوب واتساب).
   if (!(data.chatMessages || []).some((m) => m.imageId === rec.id)) {
     data.chatMessages.push({
       id: nextId(data, 'message', 'm'),
@@ -278,12 +282,12 @@ router.post('/api/admin/chat/uploads/:id/delete', requirePermission('moderateCha
   const rec = (data.chatUploads || []).find((u) => String(u.id) === String(req.params.id));
   if (!rec) return res.status(404).json({ error: 'Upload not found.' });
   data.chatUploads = (data.chatUploads || []).filter((u) => String(u.id) !== String(req.params.id));
-  try { fs.unlinkSync(path.join(UPLOADS_DIR, rec.filename)); } catch (e) { /* already gone */ }
+  try { fs.unlinkSync(path.join(UPLOADS_DIR, rec.filename)); } catch (e) { /* ذهب أصلاً */ }
   writeAppData(data);
   return res.json({ ok: true, deleted: req.params.id });
 });
 
-// Multer errors (too big / wrong type) as clean JSON.
+// أخطاء multer (كبير جداً / نوع خاطئ) كـ JSON نظيف.
 router.use((err, req, res, next) => {
   if (err && err.code === 'LIMIT_FILE_SIZE') {
     return res.status(413).json({ error: 'The image is too large (max 5 MB).' });
