@@ -1,12 +1,12 @@
 'use strict';
 
 /**
- * env.js — tiny .env loader (no dependency).
+ * env.js — محمّل ‎.env صغير بلا اعتماديات.
  *
- * Reads `server/.env` (next to this file's parent dir) if present and sets
- * any variable not already present in process.env. Values are never logged.
- * Real secrets live only in .env, which is gitignored; the repo ships only
- * `.env.example` with empty placeholders.
+ * يقرأ `server/.env` (بجوار مجلد هذا الملف) إن وُجد، ويضبط أي متغير غير
+ * موجود أصلاً في process.env. القيم لا تُسجَّل أبداً في السجلات.
+ * الأسرار الحقيقية تعيش في ‎.env فقط، وهو gitignored؛ الريبو يشحن
+ * `.env.example` بقوالب فارغة فقط.
  */
 const fs = require('fs');
 const path = require('path');
@@ -17,7 +17,7 @@ function loadEnv() {
   try {
     raw = fs.readFileSync(envPath, 'utf8');
   } catch (err) {
-    if (err.code === 'ENOENT') return; // No .env yet — env vars may come from the shell.
+    if (err.code === 'ENOENT') return; // لا ‎.env بعد — قد تأتي المتغيرات من الشل.
     throw err;
   }
   for (const line of raw.split(/\r?\n/)) {
@@ -27,7 +27,7 @@ function loadEnv() {
     if (eq === -1) continue;
     const key = trimmed.slice(0, eq).trim();
     let value = trimmed.slice(eq + 1).trim();
-    // Strip a single pair of surrounding quotes, if present.
+    // إزالة زوج واحد من علامات التنصيص المحيطة، إن وُجد.
     if ((value.startsWith('"') && value.endsWith('"')) ||
         (value.startsWith("'") && value.endsWith("'"))) {
       value = value.slice(1, -1);
