@@ -1,22 +1,22 @@
 'use strict';
 
 /**
- * gemini.js — Gemini librarian (plain fetch, no SDK).
+ * gemini.js — أمين المكتبة Gemini (fetch عادي، بلا SDK).
  *
- * Model comes from GEMINI_MODEL (default "gemini-3.5-flash-lite"); the key
- * comes ONLY from GEMINI_API_KEY. If the key is missing, the librarian
- * endpoint must answer 503 with a clear JSON message — never crash, and
- * never log the key (it is only ever sent to the Gemini REST endpoint as
- * a request parameter, never written to logs or responses).
+ * الموديل من GEMINI_MODEL (الافتراضي "gemini-3.5-flash-lite" — موديل
+ * 2.5-flash متقاعد للمفاتيح الجديدة، لا تستخدمه)؛ والمفتاح من
+ * GEMINI_API_KEY فقط. إن غاب المفتاح، مسار أمين المكتبة يجب أن يجيب
+ * 503 برسالة JSON واضحة — لا يسقط أبداً، ولا يسجّل المفتاح (يُرسل
+ * فقط إلى نقطة Gemini REST كمعامل طلب، ولا يُكتب في سجلات أو ردود).
  *
- * Grounding: the model only ever sees the local catalog from
- * data/books.json (plus admin overrides). Every tool below operates ONLY
- * on that local data — the model cannot invent books. Tool calls are
- * executed locally, their results are fed back to the model, and the
- * final answer is returned together with the cited book ids.
+ * التأريض: النموذج لا يرى أبداً إلا الكتالوج المحلي من data/books.json
+ * (زائد أوفررايدز الأدمن). كل أداة أدناه تعمل على تلك البيانات
+ * المحلية فقط — النموذج لا يستطيع اختراع كتب. استدعاءات الأدوات
+ * تُنفَّذ محلياً، وتُعاد نتائجها إلى النموذج، وتُعاد الإجابة النهائية
+ * مع ids الكتب المستشهد بها.
  *
- * Rate limiting: in-memory per-IP limit, 20 librarian requests per
- * 15 minutes. Over the limit the middleware answers 429 with Retry-After.
+ * تحديد المعدل: حد في الذاكرة لكل IP، 20 طلب أمين مكتبة كل 15 دقيقة.
+ * فوق الحد يجيب الوسيط 429 مع Retry-After.
  */
 const db = require('./db');
 
@@ -26,7 +26,8 @@ const LIBRARIAN_LIMIT = 20;
 const LIBRARIAN_WINDOW_MS = 15 * 60 * 1000;
 
 // ---------------------------------------------------------------------------
-// Local catalog tools (the ONLY data sources the librarian may use).
+// أدوات الكتالوج المحلي (مصادر البيانات الوحيدة التي يجوز لأمين
+// المكتبة استخدامها).
 // ---------------------------------------------------------------------------
 
 function publicCatalog() {
@@ -75,7 +76,7 @@ function get_categories() {
 function get_latest_books({ n }) {
   const count = Math.max(1, Math.min(20, Number(n) || 5));
   const books = [...db.getBooks()];
-  // Newest first by driveModifiedTime when present, otherwise catalog order.
+  // الأحدث أولاً حسب driveModifiedTime عند وجوده، وإلا ترتيب الكتالوج.
   books.sort((a, b) => String(b.driveModifiedTime || b.modifiedTime || '').localeCompare(String(a.driveModifiedTime || a.modifiedTime || '')));
   return db.toPublicBooks(books.slice(0, count));
 }
@@ -89,8 +90,8 @@ function get_author_books({ author }) {
 }
 
 /**
- * Relative frontend URL for a book page. This is a link inside our own
- * site only — never a Drive link. The frontend resolves `?book=<id>`.
+ * رابط صفحة كتاب نسبي داخل الواجهة. هذا رابط داخل موقعنا فقط —
+ * لا رابط Drive أبداً. الواجهة تحل `?book=<id>`.
  */
 function get_book_page_url({ id }) {
   const book = db.getBookById(id);
@@ -170,7 +171,7 @@ const FUNCTION_DECLARATIONS = [
 ];
 
 // ---------------------------------------------------------------------------
-// Gemini REST call + tool loop.
+// استدعاء Gemini REST + حلقة الأدوات.
 // ---------------------------------------------------------------------------
 
 function getModel() {
@@ -204,7 +205,7 @@ function collectCitedIds(toolResults) {
 
 async function callGemini(contents, tools) {
   const model = getModel();
-  // API key sent only to the Gemini endpoint, as a query parameter.
+  // المفتاح يُرسل فقط إلى نقطة Gemini، كمعامل استعلام.
   const url = `${GEMINI_API_BASE}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(getApiKey())}`;
   const res = await fetch(url, {
     method: 'POST',
@@ -233,8 +234,8 @@ function extractText(data) {
 }
 
 /**
- * Ask the librarian. Throws an Error with `status` 503 when Gemini is not
- * configured. Returns { answer, citedBookIds }.
+ * اسأل أمين المكتبة. يرمي Error بحالة 503 عندما لا يكون Gemini
+ * مضبوطاً. يعيد { answer, citedBookIds }.
  */
 async function askLibrarian(message) {
   if (!isGeminiConfigured()) {
@@ -268,7 +269,7 @@ async function askLibrarian(message) {
   let contents = [{ role: 'user', parts: [{ text: userMessage }] }];
   const allToolResults = [];
 
-  // Up to 5 tool rounds: call model -> run tools locally -> feed back.
+  // حتى 5 جولات أدوات: استدعاء النموذج -> تشغيل الأدوات محلياً -> إعادة التغذية.
   for (let round = 0; round < 5; round += 1) {
     const data = await callGemini(contents, tools);
     const calls = extractFunctionCalls(data);
@@ -295,7 +296,7 @@ async function askLibrarian(message) {
       });
     }
 
-    // Append the model's function-call turn and our tool results, then loop.
+    // إلحاق دور النموذج باستدعاءات الدوال ونتائج أدواتنا، ثم التكرار.
     const modelParts = data?.candidates?.[0]?.content?.parts || [];
     contents = [
       ...contents,
@@ -304,7 +305,7 @@ async function askLibrarian(message) {
     ];
   }
 
-  // Tool rounds exhausted — ask for a plain final answer.
+  // استُنفدت جولات الأدوات — اطلب إجابة نهائية عادية.
   const data = await callGemini(
     [...contents, { role: 'user', parts: [{ text: 'Please give your final answer now, based on the tool results above, without calling more tools.' }] }],
     tools,
@@ -313,7 +314,7 @@ async function askLibrarian(message) {
 }
 
 // ---------------------------------------------------------------------------
-// Rate limiting: 20 librarian requests per IP per 15 minutes (in-memory).
+// تحديد المعدل: 20 طلب أمين مكتبة لكل IP كل 15 دقيقة (في الذاكرة).
 // ---------------------------------------------------------------------------
 
 const rateLimitStore = new Map(); // ip -> { count, resetAt }
@@ -342,6 +343,6 @@ module.exports = {
   askLibrarian,
   isGeminiConfigured,
   librarianRateLimit,
-  // Exported for tests / local use only:
+  // مُصدَّرة للاختبارات / الاستخدام المحلي فقط:
   tools: TOOLS,
 };
