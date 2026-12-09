@@ -1,14 +1,14 @@
 'use strict';
 
 /**
- * sync.js — one-shot Drive sync CLI.
+ * sync.js — مزامنة Drive لمرة واحدة من سطر الأوامر.
  *
- * Usage:  npm run sync        (from server/)
- *         node scripts/sync.js
+ * الاستخدام:  npm run sync        (من server/)
+ *             node scripts/sync.js
  *
- * Loads .env, runs drive.sync(), prints a summary
- * (added / updated / removed counts), exits 0 on success and 1 on error
- * (e.g. missing credentials, with a clear message). Never prints secrets.
+ * يحمّل ‎.env، يشغّل drive.sync()، يطبع ملخصاً (عدد المضاف /
+ * المحدَّث / المحذوف)، يخرج 0 عند النجاح و1 عند الخطأ (مثلاً غياب
+ * بيانات الاعتماد، برسالة واضحة). لا يطبع أسراراً أبداً.
  */
 const { loadEnv } = require('../src/env');
 loadEnv();
