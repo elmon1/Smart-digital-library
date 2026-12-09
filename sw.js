@@ -1,3 +1,19 @@
-const CACHE="sdl-shell-v1";const SHELL=["index.html","books.html","search.html","assets/css/style.css","assets/js/app.js","data/books.json","manifest.json"];
-self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).catch(()=>{}))});
-self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{if(res.ok&&SHELL.some(s=>e.request.url.includes(s))){const cp=res.clone();caches.open(CACHE).then(c=>c.put(e.request,cp))}return res}).catch(()=>caches.match("index.html"))))});
+// Smart Digital Library — no service worker in this build.
+//
+// An older build registered a service worker (sw.js) that cached the old
+// shell (index.html, style.css, app.js). This build ships without one, so
+// this replacement script exists only to clean up that old registration:
+// when the browser fetches the updated sw.js it installs this version,
+// which deletes the old caches and unregisters itself. The next navigation
+// after that loads the site fresh from the network.
+// No new service worker is registered by any page in this build.
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+      await self.registration.unregister();
+    })()
+  );
+});
