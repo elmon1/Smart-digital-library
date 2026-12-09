@@ -1,39 +1,35 @@
 'use strict';
 
 /**
- * drive.js — Google Drive sync (googleapis).
+ * drive.js — مزامنة Google Drive (googleapis).
  *
- * Auth (OAuth first, service account fallback):
+ * المصادقة (OAuth أولاً، ثم service account):
  *   1. OAuth: GOOGLE_OAUTH_CLIENT_ID / GOOGLE_OAUTH_CLIENT_SECRET /
- *      GOOGLE_OAUTH_REFRESH_TOKEN (the library owner's account). Used
- *      whenever configured, because uploads must be owned by the owner:
- *      a service account owns what it creates and has no storage quota,
- *      so uploads fail with 403 under the service account.
- *   2. Service account: GOOGLE_SERVICE_ACCOUNT_JSON = path to a service-
- *      account JSON key file. Reads work fine; uploads do not.
- * If neither is configured, sync throws a clear error (it never crashes
- * the server at startup — the rest of the API keeps serving local data).
+ *      GOOGLE_OAUTH_REFRESH_TOKEN (حساب مالك المكتبة). تُستخدم كلما
+ *      وُجدت، لأن الرفع يجب أن يكون مملوكاً للمالك: حساب الخدمة يملك
+ *      ما ينشئه وليس له حصة تخزين، فالرفع يفشل بـ 403 تحته.
+ *   2. Service account: GOOGLE_SERVICE_ACCOUNT_JSON = مسار ملف مفتاح
+ *      حساب خدمة. القراءة تعمل؛ الرفع لا يعمل.
+ * إن لم يُضبط أيٌّ منهما، المزامنة ترمي خطأً واضحاً (ولا تُسقط السيرفر
+ * عند التشغيل — باقي الـ API يواصل تقديم البيانات المحلية).
  *
- * Sync model:
- *   - listBooksInFolder(folderId) lists files, recursing ONE level into
- *     subfolders; each subfolder name becomes the category of the books
- *     inside it. Files directly in the root folder get category "عام"
- *     unless the caller passes a default category. Results are deduped
- *     by Drive file id. Only PDFs are collected for now — EPUB/TXT
- *     support is a future extension (see the note in listBooksInFolder).
- *   - sync() compares the Drive listing with the local manifest
- *     (data/drive-manifest.local.json — gitignored, never committed) and
- *     detects new / modified / moved / deleted files, updates
- *     data/books.json, rewrites the manifest, and writes a sync log to
- *     data/sync-log.json with a timestamp and counts.
- *   - Safe delete: a file that disappeared from Drive is NOT removed
- *     from books.json — its row is marked `removed: true` (and hidden
- *     from the public API by db.getBooks). It can be restored by a later
- *     sync if the file comes back.
+ * نموذج المزامنة:
+ *   - listBooksInFolder(folderId) يسرد الملفات، ويتعمق مستوىً واحداً
+ *     في المجلدات الفرعية؛ اسم كل مجلد فرعي يصبح تصنيف الكتب بداخله.
+ *     الملفات في جذر المجلد تأخذ التصنيف "عام" ما لم يمرر المتصل
+ *     تصنيفاً افتراضياً. النتائج تُزال تكراراتها حسب id ملف Drive.
+ *     تُجمع ملفات PDF فقط حالياً.
+ *   - sync() يقارن سرد Drive بالمانيفست المحلي
+ *     (data/drive-manifest.local.json — gitignored، لا يُنشر أبداً)
+ *     ويكتشف الملفات الجديدة / المعدّلة / المنقولة / المحذوفة، ويحدّث
+ *     data/books.json، ويعيد كتابة المانيفست، ويكتب سجل مزامنة في
+ *     data/sync-log.json بالوقت والعدّادات.
+ *   - الحذف الآمن: الملف الذي اختفى من Drive لا يُحذف من books.json —
+ *     يُعلَّم صفه `removed: true` (ويخفيه db.getBooks عن الـ API العام).
+ *     ويمكن استعادته بمزامنة لاحقة إن عاد الملف.
  *
- * SECURITY: Drive file ids and any Drive URLs are internal only. They
- * live in the local manifest and are never included in API responses,
- * logs, or error messages.
+ * الأمان: ids ملفات Drive وأي روابط Drive داخلية فقط. تعيش في
+ * المانيفست المحلي ولا تظهر في ردود الـ API ولا السجلات ولا رسائل الخطأ.
  */
 const fs = require('fs');
 const { google } = require('googleapis');
@@ -41,19 +37,18 @@ const db = require('./db');
 
 const SCOPES = ['https://www.googleapis.com/auth/drive'];
 
-// Only PDFs are synced for now. To support more formats later, extend
-// this list and the per-format handling in the file-streaming route.
+// تُزامَن ملفات PDF فقط حالياً. لدعم صيغ أخرى لاحقاً، وسّع هذه
+// القائمة ومعالجة كل صيغة في مسار بث الملفات.
 const SUPPORTED_MIME_TYPES = new Set(['application/pdf']);
 
 let driveClient = null;
 
 function buildAuth() {
-  // OAuth FIRST when configured: uploads must be owned by the library
-  // owner's account. A service account owns the files it creates and has
-  // NO storage quota, so every upload fails with 403 ("Service Accounts
-  // do not have storage quota"). With the owner's OAuth refresh token the
-  // files are owned by the owner and count against their quota — uploads
-  // work. Reads work under either credential.
+  // OAuth أولاً عند ضبطه: الرفع يجب أن يكون مملوكاً لحساب مالك
+  // المكتبة. حساب الخدمة يملك الملفات التي ينشئها وليس له حصة
+  // تخزين، فكل رفع يفشل بـ 403 ("Service Accounts do not have
+  // storage quota"). مع refresh token المالك تكون الملفات مملوكة
+  // للمالك وتُحسب على حصته — فيعمل الرفع. القراءة تعمل بأيٍّ منهما.
   const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_OAUTH_CLIENT_SECRET;
   const refreshToken = process.env.GOOGLE_OAUTH_REFRESH_TOKEN;
@@ -63,10 +58,10 @@ function buildAuth() {
     return oauth2;
   }
 
-  // Service account: GOOGLE_SERVICE_ACCOUNT_JSON may be a file path,
-  // or the raw JSON key contents (useful on hosts like Render where
-  // secrets are env vars, not files). GOOGLE_SERVICE_ACCOUNT_JSON_CONTENT
-  // (raw JSON) is also accepted.
+  // Service account: GOOGLE_SERVICE_ACCOUNT_JSON قد يكون مسار ملف،
+  // أو محتوى JSON الخام نفسه (مفيد على مضيفين مثل Render حيث الأسرار
+  // متغيرات بيئة لا ملفات). GOOGLE_SERVICE_ACCOUNT_JSON_CONTENT
+  // (JSON خام) مقبول أيضاً.
   const rawJson =
     process.env.GOOGLE_SERVICE_ACCOUNT_JSON_CONTENT ||
     (process.env.GOOGLE_SERVICE_ACCOUNT_JSON &&
@@ -94,7 +89,7 @@ function buildAuth() {
   );
 }
 
-/** Lazily create (and cache) the Drive client. */
+/** إنشاء عميل Drive بتكاسل (وتخزينه مؤقتاً). */
 function getDriveClient() {
   if (!driveClient) {
     driveClient = google.drive({ version: 'v3', auth: buildAuth() });
@@ -102,7 +97,7 @@ function getDriveClient() {
   return driveClient;
 }
 
-/** List one folder's direct children (files + subfolders), paginated. */
+/** سرد أبناء مجلد واحد المباشرين (ملفات + مجلدات فرعية)، مع ترقيم الصفحات. */
 async function listFolderChildren(drive, folderId) {
   const items = [];
   let pageToken;
@@ -120,13 +115,13 @@ async function listFolderChildren(drive, folderId) {
 }
 
 /**
- * List book files under a Drive folder.
- * Recurses one level: subfolders are treated as categories (the subfolder
- * name is the category). Files directly in the root folder use
- * `defaultCategory`. Dedupes by Drive file id. Only PDFs are returned.
+ * سرد ملفات الكتب تحت مجلد Drive.
+ * يتعمق مستوىً واحداً: المجلدات الفرعية تُعامل كتصنيفات (اسم المجلد
+ * الفرعي هو التصنيف). الملفات في جذر المجلد تستخدم `defaultCategory`.
+ * تُزال التكرارات حسب id ملف Drive. تُعاد ملفات PDF فقط.
  *
- * Returns: [{ driveFileId, name, mimeType, size, modifiedTime, category }]
- * (driveFileId is internal — callers must never expose it via the API.)
+ * تعيد: [{ driveFileId, name, mimeType, size, modifiedTime, category }]
+ * (driveFileId داخلي — يجب ألا يكشفه المتصلون عبر الـ API أبداً.)
  */
 async function listBooksInFolder(folderId, defaultCategory = 'عام') {
   if (!folderId) {
@@ -136,8 +131,8 @@ async function listBooksInFolder(folderId, defaultCategory = 'عام') {
   const byId = new Map();
 
   const addFile = (file, category) => {
-    if (!SUPPORTED_MIME_TYPES.has(file.mimeType)) return; // Skip non-PDFs for now.
-    if (byId.has(file.id)) return; // Dedupe by Drive file id.
+    if (!SUPPORTED_MIME_TYPES.has(file.mimeType)) return; // تخطَّ غير PDF حالياً.
+    if (byId.has(file.id)) return; // إزالة التكرار حسب id ملف Drive.
     byId.set(file.id, {
       driveFileId: file.id,
       name: file.name,
@@ -151,7 +146,7 @@ async function listBooksInFolder(folderId, defaultCategory = 'عام') {
   const rootItems = await listFolderChildren(drive, folderId);
   for (const item of rootItems) {
     if (item.mimeType === 'application/vnd.google-apps.folder') {
-      // One level of recursion: subfolder name = category.
+      // مستوى واحد من التعمق: اسم المجلد الفرعي = التصنيف.
       const children = await listFolderChildren(drive, item.id);
       for (const child of children) {
         if (child.mimeType !== 'application/vnd.google-apps.folder') {
@@ -165,7 +160,7 @@ async function listBooksInFolder(folderId, defaultCategory = 'عام') {
   return [...byId.values()];
 }
 
-/** Next free internal book id (b1, b2, ...) given the current catalog. */
+/** التالي من ids الكتب الداخلية الحرة (b1, b2, ...) حسب الكتالوج الحالي. */
 function nextBookId(books) {
   let max = 0;
   for (const book of books) {
@@ -180,11 +175,11 @@ function baseName(fileName) {
 }
 
 /**
- * Normalize a title for fuzzy matching: Arabic letters that are often
- * typed differently (أ/إ/آ -> ا, ة -> ه, ى -> ي), diacritics removed,
- * dashes/spaces collapsed. Exact equality fails too often on Drive
- * filenames (e.g. "بن اسحاق" vs "بن إسحاق"), so matching must be
- * tolerant — sizes are used as the strong tiebreaker.
+ * تطبيع عنوان للمطابقة التقريبية: حروف عربية تُكتب غالباً بأشكال
+ * مختلفة (أ/إ/آ -> ا، ة -> ه، ى -> ي)، تُزال التشكيلات، وتُدمج
+ * الشرطات/المسافات. المساواة الدقيقة تفشل كثيراً مع أسماء ملفات Drive
+ * (مثلاً "بن اسحاق" مقابل "بن إسحاق")، فالمطابقة يجب أن تكون متسامحة —
+ * والحجم هو الفيصل القوي.
  */
 function normalizeTitle(value) {
   return String(value || '')
@@ -199,8 +194,8 @@ function normalizeTitle(value) {
 }
 
 /**
- * Run a full sync: Drive -> books.json + local manifest + sync log.
- * Returns the sync-log entry { timestamp, added, updated, removed, total, errors }.
+ * مزامنة كاملة: Drive -> books.json + المانيفست المحلي + سجل المزامنة.
+ * تعيد سجل المزامنة { timestamp, added, updated, removed, total, errors }.
  */
 async function sync() {
   const folderId = process.env.DRIVE_ROOT_FOLDER_ID;
@@ -215,7 +210,7 @@ async function sync() {
   const { books, wrapped, meta } = db.readBooksRaw();
   const catalog = [...books];
 
-  // driveFileId -> book id, from the previous manifest.
+  // driveFileId -> book id، من المانيفست السابق.
   const driveIdToBookId = {};
   for (const [driveId, entry] of Object.entries(oldManifestFiles)) {
     if (entry && entry.bookId) driveIdToBookId[driveId] = entry.bookId;
@@ -234,9 +229,9 @@ async function sync() {
       : -1;
 
     if (existingIndex === -1) {
-      // Fresh deploy: the local manifest is empty, so match by title +
-      // size instead of creating a duplicate row for a book the catalog
-      // already knows (keeps authors/descriptions intact).
+      // نشر جديد: المانيفست المحلي فارغ، فطابِق بالعنوان + الحجم بدل
+      // إنشاء صف مكرر لكتاب يعرفه الكتالوج أصلاً (يحافظ على المؤلفين
+      // والأوصاف سليمة).
       const claimed = new Set(
         Object.values(newManifestFiles).map((e) => String(e.bookId)),
       );
@@ -254,7 +249,7 @@ async function sync() {
     }
 
     if (existingIndex === -1) {
-      // New file: assign the next free internal id.
+      // ملف جديد: أسند التالي من الـ ids الداخلية الحرة.
       bookId = nextBookId(catalog);
       catalog.push({
         id: bookId,
@@ -275,8 +270,8 @@ async function sync() {
         book.sizeBytes !== file.size ||
         book.driveModifiedTime !== file.modifiedTime;
       if (changed || book.removed) {
-        // Covers modified files AND moved files (category changed) AND
-        // files that were previously safe-deleted and have come back.
+        // يغطي الملفات المعدّلة والمنقولة (تغيّر التصنيف) والملفات
+        // المحذوفة بأمان سابقاً التي عادت.
         catalog[existingIndex] = {
           ...book,
           title: baseName(file.name),
@@ -299,7 +294,7 @@ async function sync() {
     };
   }
 
-  // Safe delete: present in the old manifest but gone from Drive.
+  // الحذف الآمن: موجود في المانيفست القديم وغائب عن Drive.
   let removed = 0;
   for (const driveId of Object.keys(oldManifestFiles)) {
     if (seenDriveIds.has(driveId)) continue;
@@ -327,21 +322,21 @@ async function sync() {
   return entry;
 }
 
-/** Stream a Drive file's bytes (media download). Internal use only. */
-async function getFileStream(driveFileId) {
+/** بث بايتات ملف Drive (تنزيل media). للاستخدام الداخلي فقط. */
+async function getFileStream(driveFileId, options = {}) {
   const drive = getDriveClient();
   const res = await drive.files.get(
     { fileId: driveFileId, alt: 'media' },
-    { responseType: 'stream' },
+    { responseType: 'stream', ...(options.headers ? { headers: options.headers } : {}) },
   );
   return res.data;
 }
 
 /**
- * Link a known catalog book to its Drive file on demand (used by the
- * reader when the local manifest has no entry yet — e.g. a fresh deploy
- * whose manifest was never synced). Matches by title + size, writes the
- * manifest entry, and returns the Drive file id (internal only).
+ * ربط كتاب معروف في الكتالوج بملفه على Drive عند الطلب (يستخدمه
+ * القارئ عندما لا يحوي المانيفست المحلي إدخالاً بعد — مثلاً نشر جديد
+ * لم تُزامَن مانيفسته أبداً). يطابق بالعنوان + الحجم، ويكتب إدخال
+ * المانيفست، ويعيد id ملف Drive (داخلي فقط).
  */
 async function linkBookFile(book) {
   const folderId = process.env.DRIVE_ROOT_FOLDER_ID;
