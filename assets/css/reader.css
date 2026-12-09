@@ -1,0 +1,40 @@
+/* ============================================================
+   القارئ — reader.css
+   شريط أدوات + منطقة PDF + ملء الشاشة (أسهم جانبية وزوم)
+   ============================================================ */
+.reader-bar{position:sticky;top:64px;z-index:20;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.reader-bar input,.reader-bar select{width:auto}
+.reader-bar #jumpInput{width:80px}
+.reader-bar #findInput{min-width:160px;flex:1}
+.reader-bar #bmStyle{width:96px}
+
+#pdfWrap{background:#0d0b08;border-radius:12px;overflow:auto;max-height:75vh;padding:var(--pad,24px);position:relative}
+#pdfWrap canvas{display:block;margin:0 auto 12px;box-shadow:0 4px 24px rgba(0,0,0,.5);max-width:100%;height:auto}
+/* الوضع الليلي: عكس ألوان الصفحة فقط (الورقة بيضاء → داكنة) */
+#pdfWrap.night canvas{filter:invert(.92) hue-rotate(180deg)}
+
+/* ملء الشاشة: منطقة العرض هي الشاشة نفسها، والأدوات العادية
+   تختفي — تبقى الأسهم الجانبية وزوم صغير أسفل الشاشة فقط. */
+#pdfWrap:fullscreen{max-height:none;border-radius:0;padding:0 0 72px;display:block;overflow:auto;background:#000}
+#pdfWrap:fullscreen canvas{margin:0 auto}
+#fsZoom{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:5;display:flex;gap:10px;align-items:center}
+#fsZoom button{width:44px;height:44px;border-radius:50%;font-size:24px;font-weight:700;line-height:1;color:#fff;background:rgba(20,16,12,.65);border:1px solid rgba(255,255,255,.4);cursor:pointer}
+#fsZoom button:active{background:rgba(20,16,12,.9)}
+#fsPageLabel{color:#fff;font-size:13px;background:rgba(20,16,12,.65);border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:6px 12px}
+.fs-arrow{position:fixed;top:50%;transform:translateY(-50%);z-index:5;width:52px;height:88px;font-size:34px;line-height:1;color:#fff;background:rgba(20,16,12,.55);border:1px solid rgba(255,255,255,.3);border-radius:12px;cursor:pointer}
+.fs-arrow:active{background:rgba(20,16,12,.85)}
+/* RTL: السهم الأيسر = التالي */
+.fs-arrow-next{left:12px}
+.fs-arrow-prev{right:12px}
+@media(max-width:700px){
+  .reader-bar{top:56px}
+  .fs-arrow{width:44px;height:72px;font-size:28px}
+  .fs-arrow-next{left:6px}
+  .fs-arrow-prev{right:6px}
+  #pdfWrap{padding:12px;max-height:70vh}
+}
+.toc{list-style:none;padding:0}
+.toc li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.toc button{background:none;border:none;color:var(--accent);cursor:pointer;font-family:inherit;font-size:15px;text-align:right;padding:0}
+.toc button:hover{text-decoration:underline}
+.find-hits{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
