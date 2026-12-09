@@ -3,14 +3,40 @@
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>عن المكتبة — المكتبة الرقمية الذكية</title><meta name="description" content="تعرف على المكتبة الرقمية الذكية.">
 <meta property="og:title" content="عن المكتبة — المكتبة الرقمية الذكية"><meta property="og:description" content="تعرف على المكتبة الرقمية الذكية."><meta property="og:type" content="website">
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12100e">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#14100e">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("sdl_theme")||"dark")}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css"></head>
-<body><header class="site-header"><div class="wrap header-in"><a class="brand" href="index.html"><span class="brand-mark">م</span><span><strong>المكتبة الرقمية الذكية</strong><small>مكتبتك الخاصة — ٥ كتب • رعب</small></span></a><nav class="main-nav" id="mainNav"><a href="index.html" class="">الرئيسية</a><a href="books.html" class="">الكتب</a><a href="search.html" class="">بحث متقدم</a><a href="librarian.html" class="">أمين المكتبة</a><a href="authors.html" class="">المؤلفون</a><a href="favorites.html" class="">المفضلة</a><a href="reading-list.html" class="">اقرأ لاحقاً</a><a href="history.html" class="">سجل القراءة</a><a href="about.html" class="active">عن المكتبة</a><a href="auth.html" class="">الدخول</a><a href="chat.html" class="">الشات</a><a href="tasks.html" class="">المهام</a><a href="achievements.html" class="">الإنجازات</a><a href="bookmarks.html" class="">إشاراتي</a><a href="admin.html" class="">الإدارة</a></nav><div class="header-actions"><span id="authArea"></span><button id="uploadBtn" class="btn ghost" type="button" aria-label="رفع كتاب">⬆ <span>رفع كتاب</span></button><button id="themeToggle" class="btn ghost" type="button" aria-label="تبديل المظهر">🌓 <span>فاتح / داكن</span></button><button class="btn ghost nav-toggle" type="button" onclick="document.getElementById('mainNav').classList.toggle('open')" aria-label="القائمة">☰</button></div></div></header><main class="wrap">
-<h1>عن المكتبة</h1><p>المكتبة الرقمية الذكية مكتبة شخصية صغيرة: <strong>٥ كتب</strong> بصيغة PDF في تصنيف واحد هو <strong>رعب</strong>، مع بحث عربي ذكي وقارئ مدمج وأمين مكتبة.</p>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/design.css">
+</head>
+<body data-page="about">
+<header class="site-header"><div class="wrap header-in"><a class="brand" href="index.html"><span class="brand-mark">م</span><span><strong>المكتبة الرقمية الذكية</strong><small>مكتبتك الخاصة — ٥ كتب • رعب</small></span></a><nav class="main-nav" id="mainNav"><a href="index.html" class="">الرئيسية</a><a href="books.html" class="">الكتب</a><a href="search.html" class="">بحث متقدم</a><a href="librarian.html" class="">أمين المكتبة</a><a href="authors.html" class="">المؤلفون</a><a href="favorites.html" class="">المفضلة</a><a href="reading-list.html" class="">اقرأ لاحقاً</a><a href="history.html" class="">سجل القراءة</a><a href="about.html" class="active">عن المكتبة</a><a href="auth.html" class="">الدخول</a><a href="chat.html" class="">الشات</a><a href="tasks.html" class="">المهام</a><a href="achievements.html" class="">الإنجازات</a><a href="bookmarks.html" class="">إشاراتي</a><a href="admin.html" class="">الإدارة</a></nav><div class="header-actions"><span id="authArea"></span><label class="btn ghost upload-label" aria-label="رفع كتاب">⬆ <span>رفع كتاب</span><input id="uploadInput" type="file" accept=".pdf,application/pdf"></label><button id="themeToggle" class="btn ghost" type="button" aria-label="تبديل المظهر">🌓 <span>فاتح / داكن</span></button><button class="btn ghost nav-toggle" type="button" aria-label="القائمة">☰</button></div></div></header>
+<main class="wrap">
+
+<h1>عن المكتبة</h1>
+<p>المكتبة الرقمية الذكية مكتبة شخصية صغيرة: <strong>٥ كتب</strong> بصيغة PDF في تصنيف واحد هو <strong>رعب</strong>، مع بحث عربي ذكي وقارئ مدمج وأمين مكتبة يجيب عن أسئلتك.</p>
 <div class="stat-grid"><div class="stat"><b>٥</b>كتب</div><div class="stat"><b>١</b>تصنيف (رعب)</div><div class="stat"><b>٤</b>مؤلفون معروفون</div><div class="stat"><b>PDF</b>الصيغة</div></div>
-<h2>الكتب</h2><ul><li>العهد الأخير — لؤي فائز فلمبان</li><li>مخطوطة بن إسحاق - مدينة الموتى — حسن الجندي</li><li>جمنون — نادية الشهري</li><li>اكتب حتى لا أصاب بالجنون — مؤلف غير معروف</li><li>ليطمئن قلبي — أدهم شرقاوي</li></ul>
+<h2>الكتب</h2>
+<ul><li>العهد الأخير — لؤي فائز فلمبان (٢٦٦ صفحة)</li><li>مخطوطة بن إسحاق - مدينة الموتى — حسن الجندي (١٨٥ صفحة)</li><li>جمنون — نادية الشهري (٤٧٦ صفحة)</li><li>اكتب حتى لا أصاب بالجنون — مؤلف غير معروف (٢٥٦ صفحة)</li><li>ليطمئن قلبي — أدهم شرقاوي (٣٣٨ صفحة)</li></ul>
 <p class="muted">لا نعرض أغلفة حقيقية ولا أوصافاً مخترعة: الأغلفة تصميم طباعي من العنوان والمؤلف، والوصف يظهر فقط عندما يتوفر فعلاً.</p>
-</main><footer class="site-footer"><div class="wrap foot-grid"><div><strong>المكتبة الرقمية الذكية</strong><p>مكتبة شخصية — الكتب نسخك الخاصة، للاستخدام الشخصي فقط، ولا يجوز إعادة توزيعها.</p></div><div><h4>تصفح</h4><p><a href="books.html">كل الكتب</a> • <a href="category.html?cat=رعب">رعب</a> • <a href="authors.html">المؤلفون</a> • <a href="search.html">بحث متقدم</a></p><p><a href="favorites.html">المفضلة</a> • <a href="reading-list.html">اقرأ لاحقاً</a> • <a href="history.html">سجل القراءة</a></p></div><div><h4>المكتبة</h4><p><a href="about.html">عن المكتبة</a> • <a href="contact.html">تواصل معنا</a> • <a href="privacy.html">الخصوصية</a> • <a href="terms.html">الشروط</a> • <a href="admin.html">الإدارة</a></p><p class="muted">٥ كتب • تصنيف واحد: رعب • صيغة PDF</p></div></div><div class="wrap foot-bottom"><span>© 2026 المكتبة الرقمية الذكية</span><span id="footCount"></span></div></footer>
-<script src="assets/js/config.js"></script><script src="assets/js/app.js"></script><script src="assets/js/social.js"></script></body></html>
+<h2>ماذا تقدّم المكتبة؟</h2>
+<ul>
+<li><strong>بحث عربي ذكي:</strong> يوحّد الألف والهاء والتاء المربوطة والياء ويتجاهل التشكيل، فيجد «احمد» حين تكتب «أحمد».</li>
+<li><strong>قارئ مدمج:</strong> يفتح ملف PDF داخل المتصفح، بحفظ موضعك، ووضع ليلي، وبحث داخل الملف، وإشارات مرجعية 3D أو ورق.</li>
+<li><strong>أمين المكتبة:</strong> مساعد ذكي يرشّح لك كتاباً من الكتب الخمسة ويجيب من الكتالوج الحقيقي فقط — لا يخترع كتباً.</li>
+<li><strong>شات جماعي:</strong> غرفة واحدة لكل القرّاء، بلا أرقام، والصور بموافقة الأدمن.</li>
+<li><strong>مهام وإنجازات:</strong> مهام يومية ونقاط وسلسلة دخول، و٥٠ إنجازاً في مسارَي «قارئ مسيطر» و«قارئ هادئ».</li>
+<li><strong>مفضلة وقوائم ورفوف:</strong> احفظ كتبك المفضلة وقائمة «اقرأ لاحقاً» ورفوفك الخاصة على جهازك.</li>
+</ul>
+<h2>كيف تُحفظ الكتب؟</h2>
+<p>الكتب نسخك الخاصة، محفوظة في تخزينك السحابي الشخصي، ويبثّها الخادم الخلفي إليك عند القراءة أو التنزيل فقط. لا توجد ملفات PDF داخل الموقع نفسه، ولا تُعاد توزيع الكتب لأي طرف.</p>
+<h2>حسابات الأعضاء</h2>
+<p>الدخول للمزايا الاجتماعية (الشات والمهام والإنجازات والإشارات) بحساب بدعوة من الأدمن فقط؛ أول حساب في المكتبة يصبح حساب الأدمن تلقائياً، وكود «أدمن مساعد» يسجّل حساباً موافَقاً عليه فوراً بصلاحيات يحددها الأدمن الرئيسي. الحسابات وأكواد الدعوة محفوظة بنسخة احتياطية ولا تُمسح أبداً.</p>
+<p><a class="btn" href="books.html">تصفح الكتب</a> <a class="btn ghost" href="contact.html">تواصل معنا</a></p>
+
+</main>
+<footer class="site-footer"><div class="wrap foot-grid"><div><strong>المكتبة الرقمية الذكية</strong><p>مكتبة شخصية — الكتب نسخك الخاصة، للاستخدام الشخصي فقط، ولا يجوز إعادة توزيعها.</p></div><div><h4>تصفح</h4><p><a href="books.html">كل الكتب</a> • <a href="category.html?cat=رعب">رعب</a> • <a href="authors.html">المؤلفون</a> • <a href="search.html">بحث متقدم</a></p><p><a href="favorites.html">المفضلة</a> • <a href="reading-list.html">اقرأ لاحقاً</a> • <a href="history.html">سجل القراءة</a></p></div><div><h4>المكتبة</h4><p><a href="about.html">عن المكتبة</a> • <a href="contact.html">تواصل معنا</a> • <a href="privacy.html">الخصوصية</a> • <a href="terms.html">الشروط</a> • <a href="admin.html">الإدارة</a></p><p class="muted">٥ كتب • تصنيف واحد: رعب • صيغة PDF</p></div></div><div class="wrap foot-bottom"><span>© 2026 المكتبة الرقمية الذكية</span><span id="footCount"></span></div></footer>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/social.js"></script>
+</body></html>
