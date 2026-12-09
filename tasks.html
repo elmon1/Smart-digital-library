@@ -1,8 +1,16 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="dark">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>المهام اليومية — المكتبة الرقمية الذكية</title><meta name="description" content="مهامك اليومية وسلسلة دخولك ونقاطك."><meta property="og:title" content="المهام اليومية — المكتبة الرقمية الذكية"><meta property="og:description" content="مهامك اليومية وسلسلة دخولك ونقاطك."><meta property="og:type" content="website"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12100e"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="assets/css/style.css"></head>
-<body><header class="site-header"><div class="wrap header-in"><a class="brand" href="index.html"><span class="brand-mark">م</span><span><strong>المكتبة الرقمية الذكية</strong><small>مكتبتك الخاصة — ٥ كتب • رعب</small></span></a><nav class="main-nav" id="mainNav"><a href="index.html" class="">الرئيسية</a><a href="books.html" class="">الكتب</a><a href="search.html" class="">بحث متقدم</a><a href="librarian.html" class="">أمين المكتبة</a><a href="authors.html" class="">المؤلفون</a><a href="favorites.html" class="">المفضلة</a><a href="reading-list.html" class="">اقرأ لاحقاً</a><a href="history.html" class="">سجل القراءة</a><a href="about.html" class="">عن المكتبة</a><a href="auth.html" class="">الدخول</a><a href="chat.html" class="">الشات</a><a href="tasks.html" class="active">المهام</a><a href="achievements.html" class="">الإنجازات</a><a href="bookmarks.html" class="">إشاراتي</a><a href="admin.html" class="">الإدارة</a></nav><div class="header-actions"><span id="authArea"></span><button id="uploadBtn" class="btn ghost" type="button" aria-label="رفع كتاب">⬆ <span>رفع كتاب</span></button><button id="themeToggle" class="btn ghost" type="button" aria-label="تبديل المظهر">🌓 <span>فاتح / داكن</span></button><button class="btn ghost nav-toggle" type="button" onclick="document.getElementById('mainNav').classList.toggle('open')" aria-label="القائمة">☰</button></div></div></header>
+<title>المهام اليومية — المكتبة الرقمية الذكية</title><meta name="description" content="مهامك اليومية وسلسلة دخولك ونقاطك.">
+<meta property="og:title" content="المهام اليومية — المكتبة الرقمية الذكية"><meta property="og:description" content="مهامك اليومية وسلسلة دخولك ونقاطك."><meta property="og:type" content="website">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#14100e">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("sdl_theme")||"dark")}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/design.css">
+</head>
+<body data-page="tasks">
+<header class="site-header"><div class="wrap header-in"><a class="brand" href="index.html"><span class="brand-mark">م</span><span><strong>المكتبة الرقمية الذكية</strong><small>مكتبتك الخاصة — ٥ كتب • رعب</small></span></a><nav class="main-nav" id="mainNav"><a href="index.html" class="">الرئيسية</a><a href="books.html" class="">الكتب</a><a href="search.html" class="">بحث متقدم</a><a href="librarian.html" class="">أمين المكتبة</a><a href="authors.html" class="">المؤلفون</a><a href="favorites.html" class="">المفضلة</a><a href="reading-list.html" class="">اقرأ لاحقاً</a><a href="history.html" class="">سجل القراءة</a><a href="about.html" class="">عن المكتبة</a><a href="auth.html" class="">الدخول</a><a href="chat.html" class="">الشات</a><a href="tasks.html" class="active">المهام</a><a href="achievements.html" class="">الإنجازات</a><a href="bookmarks.html" class="">إشاراتي</a><a href="admin.html" class="">الإدارة</a></nav><div class="header-actions"><span id="authArea"></span><label class="btn ghost upload-label" aria-label="رفع كتاب">⬆ <span>رفع كتاب</span><input id="uploadInput" type="file" accept=".pdf,application/pdf"></label><button id="themeToggle" class="btn ghost" type="button" aria-label="تبديل المظهر">🌓 <span>فاتح / داكن</span></button><button class="btn ghost nav-toggle" type="button" aria-label="القائمة">☰</button></div></div></header>
 <main class="wrap">
 
 <h1>✅ المهام اليومية</h1>
@@ -10,27 +18,12 @@
 <div id="tasksBox" hidden>
 <p><strong>🔥 سلسلة الدخول:</strong> <span id="taskStreak">٠</span> يوم &nbsp;•&nbsp; <strong>⭐ نقاطك:</strong> <span id="taskPoints">٠</span></p>
 <div id="tasksList" class="grid" style="grid-template-columns:1fr"></div>
-<p class="note">المهام تتجدد كل يوم. مهمة «اقرأ ١٠ صفحات» تكتمل بعد قراءة ١٠ صفحات فعلياً اليوم، ومهمة «شارك في الشات» بعد إرسال رسالة، ومهمة «أضف إشارة مرجعية» بعد حفظ إشارة جديدة.</p>
+<p class="note">المهام تتجدد كل يوم. مهمة «اقرأ ١٠ صفحات» تكتمل بعد قراءة ١٠ صفحات فعلياً اليوم، ومهمة «شارك في الشات» بعد إرسال رسالة، ومهمة «أضف إشارة مرجعية» بعد حفظ إشارة جديدة. النقاط والإنجازات تُحسب تلقائياً.</p>
 </div>
-<script>
-async function loadTasks(){
-  try{const d=await apiGet("/api/tasks/daily");
-    document.getElementById("taskStreak").textContent=d.streak;
-    document.getElementById("taskPoints").textContent=d.points;
-    document.getElementById("tasksList").innerHTML=d.tasks.map(t=>'<article class="card"><div class="card-body"><h3>'+(t.completed?"✅ ":"")+esc(t.title)+' <span class="muted">('+t.points+' نقطة)</span></h3><p class="muted">'+esc(t.description)+'</p>'+(t.completed?'<p class="muted">أُكملت اليوم ✓</p>':'<button class="btn small" type="button" data-task="'+t.id+'">إكمال المهمة</button>')+'</div></article>').join("");
-    document.querySelectorAll("[data-task]").forEach(b=>b.onclick=async()=>{
-      const id=b.dataset.task;const body={};
-      if(id==="chapter"||id==="rate"){const books=await loadBooks();body.bookId=books[0]?books[0].id:"";if(id==="rate")body.rating=5}
-      try{const r=await apiPost("/api/tasks/"+id+"/complete",body);
-        showToast("أُكملت المهمة! +"+r.task.points+" نقطة"+(r.newlyEarned&&r.newlyEarned.length?" — إنجاز جديد: "+r.newlyEarned.map(a=>a.title).join("، "):""));
-        await loadTasks()}catch(e){showToast(e.message)}});
-  }catch(e){showToast(e.message)}
-}
-document.addEventListener("DOMContentLoaded",async()=>{
-  if(!requireLogin())return;
-  document.getElementById("tasksBox").hidden=false;
-  await loadTasks();
-});
-</script>
-</main><footer class="site-footer"><div class="wrap foot-grid"><div><strong>المكتبة الرقمية الذكية</strong><p>مكتبة شخصية — الكتب نسخك الخاصة، للاستخدام الشخصي فقط، ولا يجوز إعادة توزيعها.</p></div><div><h4>تصفح</h4><p><a href="books.html">كل الكتب</a> • <a href="category.html?cat=رعب">رعب</a> • <a href="authors.html">المؤلفون</a> • <a href="search.html">بحث متقدم</a></p><p><a href="favorites.html">المفضلة</a> • <a href="reading-list.html">اقرأ لاحقاً</a> • <a href="history.html">سجل القراءة</a></p></div><div><h4>المكتبة</h4><p><a href="about.html">عن المكتبة</a> • <a href="contact.html">تواصل معنا</a> • <a href="privacy.html">الخصوصية</a> • <a href="terms.html">الشروط</a> • <a href="admin.html">الإدارة</a></p><p class="muted">٥ كتب • تصنيف واحد: رعب • صيغة PDF</p></div></div><div class="wrap foot-bottom"><span>© 2026 المكتبة الرقمية الذكية</span><span id="footCount"></span></div></footer>
-<script src="assets/js/config.js"></script><script src="assets/js/app.js"></script><script src="assets/js/social.js"></script></body></html>
+
+</main>
+<footer class="site-footer"><div class="wrap foot-grid"><div><strong>المكتبة الرقمية الذكية</strong><p>مكتبة شخصية — الكتب نسخك الخاصة، للاستخدام الشخصي فقط، ولا يجوز إعادة توزيعها.</p></div><div><h4>تصفح</h4><p><a href="books.html">كل الكتب</a> • <a href="category.html?cat=رعب">رعب</a> • <a href="authors.html">المؤلفون</a> • <a href="search.html">بحث متقدم</a></p><p><a href="favorites.html">المفضلة</a> • <a href="reading-list.html">اقرأ لاحقاً</a> • <a href="history.html">سجل القراءة</a></p></div><div><h4>المكتبة</h4><p><a href="about.html">عن المكتبة</a> • <a href="contact.html">تواصل معنا</a> • <a href="privacy.html">الخصوصية</a> • <a href="terms.html">الشروط</a> • <a href="admin.html">الإدارة</a></p><p class="muted">٥ كتب • تصنيف واحد: رعب • صيغة PDF</p></div></div><div class="wrap foot-bottom"><span>© 2026 المكتبة الرقمية الذكية</span><span id="footCount"></span></div></footer>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/social.js"></script>
+</body></html>
