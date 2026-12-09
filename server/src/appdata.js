@@ -1,23 +1,26 @@
 'use strict';
 
 /**
- * appdata.js — JSON-file store for the social features (accounts, invites,
- * chat, daily tasks, achievements, bookmarks).
+ * appdata.js — مخزن JSON للمزايا الاجتماعية (حسابات، دعوات، شات،
+ * مهام يومية، إنجازات، إشارات مرجعية).
  *
- * File: data/app-data.local.json — LOCAL ONLY, gitignored, never committed.
- * It holds password hashes and session-token hashes, so it must never be
- * served over HTTP and never be uploaded anywhere. Same atomic-write
- * pattern as db.js (write to .tmp, then rename).
+ * الملف: data/app-data.local.json — محلي فقط، gitignored، لا يُنشر أبداً.
+ * يحوي hashes كلمات المرور وhashes توكنات الجلسات، فلا يُقدَّم عبر HTTP
+ * ولا يُرفع لأي مكان. نفس نمط الكتابة الذرية في db.js (اكتب في ‎.tmp
+ * ثم أعد التسمية).
  *
- * Shape:
+ * الشكل (مجمّد — توافقية كاملة مع النسخة الحية):
  *   {
  *     users:        [{ id, name, email, passwordHash, role, status,
- *                      createdAt, streak, lastLoginDate, points }],
+ *                      createdAt, streak, lastLoginDate, points,
+ *                      permissions? }],
  *     sessions:     [{ tokenHash, userId, createdAt }],
- *     invites:      [{ code, createdBy, createdAt, usedBy, usedAt }],
- *     chatMessages: [{ id, userId, userName, text, bookId, status, createdAt }],
+ *     invites:      [{ code, role, createdBy, createdAt, usedBy, usedAt }],
+ *     chatMessages: [{ id, userId, userName, text, bookId, imageId,
+ *                      status, createdAt }],
  *     chatUploads:  [{ id, userId, userName, filename, mimeType, size,
  *                      status, createdAt }],
+ *     chatSeen:     { [userId]: { lastId, at } },
  *     tasks:        { [userId]: { [YYYY-MM-DD]: { [taskId]: { completed, at },
  *                                  progress: { pages: n } } } },
  *     counters:     { [userId]: { streak_days, pages_read, books_finished,
@@ -28,15 +31,18 @@
  *     seq:          { user: n, message: n, upload: n, bookmark: n }
  *   }
  *
- * PERSISTENCE (why this file backs up to Drive): the hosting (Render free
- * tier) has an ephemeral filesystem — anything written at runtime is lost
- * when the service restarts or redeploys. Accounts and invite codes must
- * NEVER be lost, so every write is also backed up to a JSON file in the
- * Drive root folder (`sdl-app-data.json`), and the server restores it on
- * startup when the local file is missing. The backup file is NOT a PDF,
- * so the book sync ignores it completely. It holds password hashes and
- * session-token hashes: it lives in the user's private Drive folder, is
- * never served over HTTP, and is never committed to git.
+ * ملاحظة عن chatSeen: العقد يختصر قيمته بـ "lastMessageIndex"، لكن
+ * الصيغة الحية الفعلية هي كائن { lastId, at } (يعتمد عليه منطق seenBy
+ * في social.js) — أُبقيت الصيغة الحية حرفياً للتوافقية.
+ *
+ * الاستمرارية (لماذا يُنسخ هذا الملف إلى Drive): الاستضافة (الطبقة
+ * المجانية في Render) نظام ملفاتها مؤقت — أي شيء يُكتب وقت التشغيل
+ * يُفقد عند إعادة التشغيل أو إعادة النشر. الحسابات وأكواد الدعوات يجب
+ * ألا تُفقد أبداً، فكل كتابة تُنسخ أيضاً إلى ملف JSON في مجلد Drive
+ * الجذر (`sdl-app-data.json`)، ويستعيده السيرفر عند التشغيل عندما يكون
+ * الملف المحلي مفقوداً. ملف النسخة ليس PDF، فالمزامنة تتجاهله تماماً.
+ * يحوي hashes كلمات المرور وhashes توكنات الجلسات: يعيش في مجلد Drive
+ * الخاص بالمستخدم، ولا يُقدَّم عبر HTTP أبداً، ولا يُنشر في git أبداً.
  */
 const fs = require('fs');
 const path = require('path');
@@ -47,7 +53,7 @@ const APPDATA_PATH = path.join(REPO_ROOT, 'data', 'app-data.local.json');
 const DRIVE_ID_PATH = path.join(REPO_ROOT, 'data', 'app-data-drive-id.local.json');
 const DRIVE_BACKUP_NAME = 'sdl-app-data.json';
 
-// Backup state (in-memory only).
+// حالة النسخة الاحتياطية (في الذاكرة فقط).
 const backupState = {
   configured: false,
   driveFileId: null,
@@ -70,11 +76,11 @@ function writeDriveIdCache(driveFileId) {
     fs.mkdirSync(path.dirname(DRIVE_ID_PATH), { recursive: true });
     fs.writeFileSync(DRIVE_ID_PATH, JSON.stringify({ driveFileId }) + '\n', 'utf8');
   } catch (err) {
-    // Cache is an optimization only; the backup still works by name lookup.
+    // التخزين المؤقت تحسين فقط؛ النسخة تعمل بالبحث بالاسم بدونه.
   }
 }
 
-/** Drive client + root folder, or null when Drive is not configured. */
+/** عميل Drive + مجلد الجذر، أو null عندما لا يكون Drive مضبوطاً. */
 function getDriveBackupTarget() {
   const folderId = process.env.DRIVE_ROOT_FOLDER_ID;
   if (!folderId) return null;
@@ -109,9 +115,9 @@ function streamToString(stream) {
 }
 
 /**
- * Restore the store from the Drive backup — only when the local file does
- * not exist yet (fresh deploy / restart). Returns true if restored.
- * Never throws: a failed restore just means "start empty".
+ * استعادة المخزن من نسخة Drive — فقط عندما لا يوجد الملف المحلي بعد
+ * (نشر جديد / إعادة تشغيل). تعيد true إن استُعيد.
+ * لا ترمي أبداً: فشل الاستعادة يعني فقط "ابدأ فارغاً".
  */
 async function restoreFromDrive() {
   try {
@@ -146,9 +152,9 @@ async function restoreFromDrive() {
 }
 
 /**
- * Upload the current local store to Drive (create the backup file on first
- * run, update it afterwards). Never throws — errors are recorded in
- * backupState and logged, so a failed backup can never break a request.
+ * رفع المخزن المحلي الحالي إلى Drive (إنشاء ملف النسخة أول مرة، ثم
+ * تحديثه بعدها). لا يرمي أبداً — الأخطاء تُسجَّل في backupState
+ * وتُكتب في السجل، فلا يمكن لفشل نسخة أن يكسر طلباً.
  */
 let backupChain = Promise.resolve();
 async function backupToDrive() {
@@ -191,8 +197,8 @@ async function backupToDrive() {
   return backupChain;
 }
 
-// Debounced backup after each local write (2s), so bursts of writes
-// (register + login + task) collapse into one Drive upload.
+// نسخة مؤجلة بعد كل كتابة محلية (ثانيتان)، حتى تنهار دفعات الكتابات
+// (تسجيل + دخول + مهمة) في رفع Drive واحد.
 let backupTimer = null;
 function scheduleBackup() {
   backupState.dirty = true;
@@ -201,17 +207,18 @@ function scheduleBackup() {
     backupTimer = null;
     backupToDrive().catch(() => {});
   }, 2000);
+  // لا تُبقِ المؤقت العملية حية وحدها (المستمع يبقيها حية في الإنتاج).
+  if (typeof backupTimer.unref === 'function') backupTimer.unref();
 }
 
-/** Safety net: retry a pending backup every 5 minutes while the server runs. */
+/** شبكة أمان: إعادة محاولة نسخة معلقة كل 5 دقائق أثناء عمل السيرفر. */
 function startBackupLoop() {
-  setInterval(() => {
+  const timer = setInterval(() => {
     if (backupState.dirty) backupToDrive().catch(() => {});
   }, 5 * 60 * 1000);
-  if (typeof setInterval === 'function' && setInterval.unref) {
-    // Keep the loop from holding the process open in tests; the server's
-    // own listener keeps it alive in production.
-  }
+  // الحلقة لا تُبقي العملية حية وحدها؛ مستمع السيرفر يفعل ذلك في الإنتاج.
+  if (typeof timer.unref === 'function') timer.unref();
+  return timer;
 }
 
 function getBackupStatus() {
@@ -232,6 +239,7 @@ function defaultData() {
     invites: [],
     chatMessages: [],
     chatUploads: [],
+    chatSeen: {},
     tasks: {},
     counters: {},
     achievements: {},
@@ -257,12 +265,12 @@ function writeAppData(data) {
   fs.mkdirSync(path.dirname(APPDATA_PATH), { recursive: true });
   const tmp = `${APPDATA_PATH}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n', 'utf8');
-  fs.renameSync(tmp, APPDATA_PATH); // Atomic-ish replace.
-  // Back the new state up to Drive so accounts/invites survive restarts.
+  fs.renameSync(tmp, APPDATA_PATH); // استبدال شبه ذري.
+  // انسخ الحالة الجديدة إلى Drive حتى تنجو الحسابات/الدعوات من إعادة التشغيل.
   scheduleBackup();
 }
 
-/** Next sequential id for a collection, e.g. nextId(data, 'user', 'u') => 'u7'. */
+/** التالي من الـ ids المتسلسلة لمجموعة، مثلاً nextId(data, 'user', 'u') => 'u7'. */
 function nextId(data, key, prefix) {
   data.seq[key] = (data.seq[key] || 0) + 1;
   return `${prefix}${data.seq[key]}`;
