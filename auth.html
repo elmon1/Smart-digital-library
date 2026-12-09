@@ -1,8 +1,16 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="dark">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>الدخول — المكتبة الرقمية الذكية</title><meta name="description" content="سجّل دخولك أو أنشئ حساباً بدعوة من الأدمن."><meta property="og:title" content="الدخول — المكتبة الرقمية الذكية"><meta property="og:description" content="سجّل دخولك أو أنشئ حساباً بدعوة من الأدمن."><meta property="og:type" content="website"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12100e"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="assets/css/style.css"></head>
-<body><header class="site-header"><div class="wrap header-in"><a class="brand" href="index.html"><span class="brand-mark">م</span><span><strong>المكتبة الرقمية الذكية</strong><small>مكتبتك الخاصة — ٥ كتب • رعب</small></span></a><nav class="main-nav" id="mainNav"><a href="index.html" class="">الرئيسية</a><a href="books.html" class="">الكتب</a><a href="search.html" class="">بحث متقدم</a><a href="librarian.html" class="">أمين المكتبة</a><a href="authors.html" class="">المؤلفون</a><a href="favorites.html" class="">المفضلة</a><a href="reading-list.html" class="">اقرأ لاحقاً</a><a href="history.html" class="">سجل القراءة</a><a href="about.html" class="">عن المكتبة</a><a href="auth.html" class="active">الدخول</a><a href="chat.html" class="">الشات</a><a href="tasks.html" class="">المهام</a><a href="achievements.html" class="">الإنجازات</a><a href="bookmarks.html" class="">إشاراتي</a><a href="admin.html" class="">الإدارة</a></nav><div class="header-actions"><span id="authArea"></span><button id="uploadBtn" class="btn ghost" type="button" aria-label="رفع كتاب">⬆ <span>رفع كتاب</span></button><button id="themeToggle" class="btn ghost" type="button" aria-label="تبديل المظهر">🌓 <span>فاتح / داكن</span></button><button class="btn ghost nav-toggle" type="button" onclick="document.getElementById('mainNav').classList.toggle('open')" aria-label="القائمة">☰</button></div></div></header>
+<title>الدخول — المكتبة الرقمية الذكية</title><meta name="description" content="سجّل دخولك أو أنشئ حساباً بدعوة من الأدمن.">
+<meta property="og:title" content="الدخول — المكتبة الرقمية الذكية"><meta property="og:description" content="سجّل دخولك أو أنشئ حساباً بدعوة من الأدمن."><meta property="og:type" content="website">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#14100e">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("sdl_theme")||"dark")}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/design.css">
+</head>
+<body data-page="auth">
+<header class="site-header"><div class="wrap header-in"><a class="brand" href="index.html"><span class="brand-mark">م</span><span><strong>المكتبة الرقمية الذكية</strong><small>مكتبتك الخاصة — ٥ كتب • رعب</small></span></a><nav class="main-nav" id="mainNav"><a href="index.html" class="">الرئيسية</a><a href="books.html" class="">الكتب</a><a href="search.html" class="">بحث متقدم</a><a href="librarian.html" class="">أمين المكتبة</a><a href="authors.html" class="">المؤلفون</a><a href="favorites.html" class="">المفضلة</a><a href="reading-list.html" class="">اقرأ لاحقاً</a><a href="history.html" class="">سجل القراءة</a><a href="about.html" class="">عن المكتبة</a><a href="auth.html" class="active">الدخول</a><a href="chat.html" class="">الشات</a><a href="tasks.html" class="">المهام</a><a href="achievements.html" class="">الإنجازات</a><a href="bookmarks.html" class="">إشاراتي</a><a href="admin.html" class="">الإدارة</a></nav><div class="header-actions"><span id="authArea"></span><label class="btn ghost upload-label" aria-label="رفع كتاب">⬆ <span>رفع كتاب</span><input id="uploadInput" type="file" accept=".pdf,application/pdf"></label><button id="themeToggle" class="btn ghost" type="button" aria-label="تبديل المظهر">🌓 <span>فاتح / داكن</span></button><button class="btn ghost nav-toggle" type="button" aria-label="القائمة">☰</button></div></div></header>
 <main class="wrap">
 
 <h1>الدخول إلى المكتبة</h1>
@@ -10,35 +18,21 @@
 <div id="authLoggedIn" hidden><p>أنت مسجّل دخولك باسم <strong id="authName"></strong> (<span id="authStatus"></span>).</p><button class="btn ghost" type="button" id="authLogoutBtn">تسجيل الخروج</button></div>
 <section id="authForms">
 <h2>تسجيل الدخول</h2>
-<label>البريد الإلكتروني</label><input id="loginEmail" type="email" placeholder="name@example.com">
-<label>كلمة المرور</label><input id="loginPass" type="password" placeholder="••••••••">
+<label for="loginEmail">البريد الإلكتروني</label><input id="loginEmail" type="email" placeholder="name@example.com">
+<label for="loginPass">كلمة المرور</label><input id="loginPass" type="password" placeholder="••••••••">
 <button class="btn" type="button" id="loginBtn">دخول</button> <span id="loginMsg" class="muted"></span>
 <h2>إنشاء حساب جديد</h2>
 <p class="muted">أول حساب في المكتبة يصبح حساب الأدمن تلقائياً ولا يحتاج دعوة. بعدها، التسجيل يحتاج كود دعوة من الأدمن.</p>
-<label>الاسم</label><input id="regName" placeholder="اسمك">
-<label>البريد الإلكتروني</label><input id="regEmail" type="email" placeholder="name@example.com">
-<label>كلمة المرور (٦ أحرف على الأقل)</label><input id="regPass" type="password" placeholder="••••••••">
-<label>كود الدعوة</label><input id="regInvite" placeholder="مثال: A2JMXM3F">
+<label for="regName">الاسم</label><input id="regName" placeholder="اسمك">
+<label for="regEmail">البريد الإلكتروني</label><input id="regEmail" type="email" placeholder="name@example.com">
+<label for="regPass">كلمة المرور (٦ أحرف على الأقل)</label><input id="regPass" type="password" placeholder="••••••••">
+<label for="regInvite">كود الدعوة</label><input id="regInvite" placeholder="مثال: A2JMXM3F">
 <button class="btn" type="button" id="regBtn">إنشاء الحساب</button> <span id="regMsg" class="muted"></span>
 </section>
-<script>
-document.addEventListener("DOMContentLoaded",async()=>{
-  const me=await currentUser();
-  if(me){document.getElementById("authLoggedIn").hidden=false;document.getElementById("authForms").hidden=true;
-    document.getElementById("authName").textContent=me.name;
-    document.getElementById("authStatus").textContent=me.status==="approved"?"حساب موافق عليه":me.status==="pending"?"بانتظار موافقة الأدمن":"مرفوض";
-    document.getElementById("authLogoutBtn").onclick=async()=>{try{await apiPost("/api/auth/logout",{})}catch(e){}setToken("");location.reload()};return}
-  document.getElementById("loginBtn").onclick=async()=>{
-    const m=document.getElementById("loginMsg");m.textContent="جارٍ الدخول…";
-    try{const d=await apiPost("/api/auth/login",{email:document.getElementById("loginEmail").value.trim(),password:document.getElementById("loginPass").value});
-      setToken(d.token);m.textContent="أهلاً "+d.user.name+"!";setTimeout(()=>location.href="index.html",600)}
-    catch(e){m.textContent=e.message}};
-  document.getElementById("regBtn").onclick=async()=>{
-    const m=document.getElementById("regMsg");m.textContent="جارٍ إنشاء الحساب…";
-    try{const d=await apiPost("/api/auth/register",{name:document.getElementById("regName").value.trim(),email:document.getElementById("regEmail").value.trim(),password:document.getElementById("regPass").value,inviteCode:document.getElementById("regInvite").value.trim()});
-      m.textContent=d.message||"تم إنشاء الحساب."}
-    catch(e){m.textContent=e.message}};
-});
-</script>
-</main><footer class="site-footer"><div class="wrap foot-grid"><div><strong>المكتبة الرقمية الذكية</strong><p>مكتبة شخصية — الكتب نسخك الخاصة، للاستخدام الشخصي فقط، ولا يجوز إعادة توزيعها.</p></div><div><h4>تصفح</h4><p><a href="books.html">كل الكتب</a> • <a href="category.html?cat=رعب">رعب</a> • <a href="authors.html">المؤلفون</a> • <a href="search.html">بحث متقدم</a></p><p><a href="favorites.html">المفضلة</a> • <a href="reading-list.html">اقرأ لاحقاً</a> • <a href="history.html">سجل القراءة</a></p></div><div><h4>المكتبة</h4><p><a href="about.html">عن المكتبة</a> • <a href="contact.html">تواصل معنا</a> • <a href="privacy.html">الخصوصية</a> • <a href="terms.html">الشروط</a> • <a href="admin.html">الإدارة</a></p><p class="muted">٥ كتب • تصنيف واحد: رعب • صيغة PDF</p></div></div><div class="wrap foot-bottom"><span>© 2026 المكتبة الرقمية الذكية</span><span id="footCount"></span></div></footer>
-<script src="assets/js/config.js"></script><script src="assets/js/app.js"></script><script src="assets/js/social.js"></script></body></html>
+
+</main>
+<footer class="site-footer"><div class="wrap foot-grid"><div><strong>المكتبة الرقمية الذكية</strong><p>مكتبة شخصية — الكتب نسخك الخاصة، للاستخدام الشخصي فقط، ولا يجوز إعادة توزيعها.</p></div><div><h4>تصفح</h4><p><a href="books.html">كل الكتب</a> • <a href="category.html?cat=رعب">رعب</a> • <a href="authors.html">المؤلفون</a> • <a href="search.html">بحث متقدم</a></p><p><a href="favorites.html">المفضلة</a> • <a href="reading-list.html">اقرأ لاحقاً</a> • <a href="history.html">سجل القراءة</a></p></div><div><h4>المكتبة</h4><p><a href="about.html">عن المكتبة</a> • <a href="contact.html">تواصل معنا</a> • <a href="privacy.html">الخصوصية</a> • <a href="terms.html">الشروط</a> • <a href="admin.html">الإدارة</a></p><p class="muted">٥ كتب • تصنيف واحد: رعب • صيغة PDF</p></div></div><div class="wrap foot-bottom"><span>© 2026 المكتبة الرقمية الذكية</span><span id="footCount"></span></div></footer>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/social.js"></script>
+</body></html>
