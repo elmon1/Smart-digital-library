@@ -1,36 +1,33 @@
 'use strict';
 
 /**
- * db.js — JSON-file database for the Smart Digital Library.
+ * db.js — قاعدة بيانات بملفات JSON للمكتبة الرقمية الذكية.
  *
- * Files (all resolved relative to the repo root, i.e. two levels up from
- * this file's directory):
- *   data/books.json             — the catalog. Owned by the sync process /
- *                                 the frontend data agent; this module only
- *                                 reads it and rewrites it during sync.
- *                                 If it does not exist yet, reads return []
- *                                 (the frontend agent creates it).
- *   data/overrides.json         — admin metadata overrides, keyed by book
- *                                 id, e.g. { "b1": { "title": "..." } }.
- *                                 Merged OVER books.json on every read.
- *                                 Overrides never touch Drive files and
- *                                 never change the synced catalog itself.
- *   data/sync-log.json          — last Drive sync result (timestamp +
- *                                 counts). Written by drive.sync().
- *   data/drive-manifest.local.json — LOCAL ONLY, gitignored, never
- *                                 committed. Maps internal Drive file ids
- *                                 to internal book ids. Read by drive.js /
- *                                 files.js, never served over HTTP.
+ * الملفات (كلها نسبةً لجذر الريبو، أي مستويين فوق مجلد هذا الملف):
+ *   data/books.json               — الكتالوج. تملكه عملية المزامنة؛
+ *                                   هذا الموديول يقرأه فقط ويعيد كتابته
+ *                                   أثناء المزامنة. إن لم يوجد بعد،
+ *                                   القراءات تعيد [].
+ *   data/overrides.json           — أوفررايدز الأدمن للبيانات الوصفية،
+ *                                   مفتاحها id الكتاب، مثلاً
+ *                                   { "b1": { "title": "..." } }.
+ *                                   تُدمج فوق books.json عند كل قراءة.
+ *                                   لا تمس ملفات Drive ولا الكتالوج نفسه.
+ *   data/sync-log.json            — نتيجة آخر مزامنة (وقت + عدّادات).
+ *   data/drive-manifest.local.json — محلي فقط، gitignored، لا يُنشر أبداً.
+ *                                   يربط ids ملفات Drive الداخلية بـ ids
+ *                                   الكتب الداخلية. يقرأه drive.js /
+ *                                   files.js، ولا يُقدَّم عبر HTTP أبداً.
  *
- * books.json shape tolerance: the catalog may be either a bare array of
- * book objects or an object like { "books": [...] }. Reads normalise to
- * an array; writes preserve whichever shape was found (array by default).
+ * تسامح شكل books.json: قد يكون مصفوفة عارية من الكتب أو كائناً مثل
+ * { "books": [...] }. القراءات توحّد إلى مصفوفة؛ الكتابات تحافظ على
+ * الشكل الذي وُجد (مصفوفة افتراضياً).
  *
- * Public API responses must go through `toPublicBook()` / `toPublicBooks()`
- * so internal-only fields (Drive ids, links) can never leak to clients.
+ * ردود الـ API العامة يجب أن تمر عبر `toPublicBook()` / `toPublicBooks()`
+ * حتى لا تتسرب الحقول الداخلية (ids وروابط Drive) للعملاء أبداً.
  */
 
-// Fields that must NEVER appear in any API response.
+// حقول يجب ألا تظهر في أي رد API أبداً.
 const INTERNAL_FIELDS = new Set([
   'driveFileId',
   'driveId',
@@ -64,7 +61,7 @@ function writeJsonFile(filePath, value) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   const tmp = `${filePath}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n', 'utf8');
-  fs.renameSync(tmp, filePath); // Atomic-ish replace, avoids half-written files.
+  fs.renameSync(tmp, filePath); // استبدال شبه ذري، يمنع ملفات نصف مكتوبة.
 }
 
 function unwrapBooks(raw) {
@@ -78,24 +75,24 @@ function wrapBooks(books, wasWrapped, meta) {
   return books;
 }
 
-/** Raw catalog rows from data/books.json (no overrides applied). */
+/** صفوف الكتالوج الخام من data/books.json (بلا أوفررايدز). */
 function readBooksRaw() {
   const { books, wrapped, meta } = unwrapBooks(readJsonFile(BOOKS_PATH, []));
   return { books, wrapped, meta };
 }
 
-/** Write the raw catalog back, preserving its original shape. */
+/** إعادة كتابة الكتالوج الخام مع الحفاظ على شكله الأصلي. */
 function writeBooksRaw(books, wrapped, meta) {
   writeJsonFile(BOOKS_PATH, wrapBooks(books, wrapped, meta));
 }
 
-/** Convenience: replace the whole catalog (used by drive.sync()). */
+/** اختصار: استبدال الكتالوج كاملاً (تستخدمه drive.sync()). */
 function writeBooks(books) {
   const { wrapped, meta } = readBooksRaw();
   writeBooksRaw(books, wrapped, meta);
 }
 
-/** Admin overrides: { "<bookId>": { field: value, ... } }. Missing file => {}. */
+/** أوفررايدز الأدمن: { "<bookId>": { field: value, ... } }. ملف مفقود => {}. */
 function readOverrides() {
   const raw = readJsonFile(OVERRIDES_PATH, {});
   return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
@@ -106,8 +103,8 @@ function writeOverrides(overrides) {
 }
 
 /**
- * Set (merge) or clear an override for one book.
- * `patch` is an object of fields, or null to remove the override entirely.
+ * ضبط (دمج) أو مسح أوفررايد لكتاب واحد.
+ * `patch` كائن حقول، أو null لإزالة الأوفررايد كاملاً.
  */
 function setOverride(bookId, patch) {
   const overrides = readOverrides();
@@ -115,7 +112,7 @@ function setOverride(bookId, patch) {
     delete overrides[bookId];
   } else {
     overrides[bookId] = { ...(overrides[bookId] || {}), ...patch };
-    delete overrides[bookId].id; // The id itself is never overridable.
+    delete overrides[bookId].id; // الـ id نفسه لا يُعاد تعريفه أبداً.
   }
   writeOverrides(overrides);
   return overrides[bookId] || null;
@@ -130,8 +127,8 @@ function applyOverrides(books, overrides) {
 }
 
 /**
- * The catalog as the public API sees it: books.json + overrides merged,
- * with `removed: true` rows (safe-deleted by sync) excluded by default.
+ * الكتالوج كما يراه الـ API العام: books.json + الأوفررايدز مدموجة،
+ * مع استبعاد صفوف `removed: true` (محذوفة بأمان أثناء المزامنة) افتراضياً.
  */
 function getBooks({ includeRemoved = false } = {}) {
   const { books } = readBooksRaw();
@@ -144,7 +141,7 @@ function getBookById(id, { includeRemoved = false } = {}) {
   return getBooks({ includeRemoved }).find((b) => String(b.id) === String(id)) || null;
 }
 
-/** Strip internal-only fields from one book object for API responses. */
+/** إزالة الحقول الداخلية من كتاب واحد لردود الـ API. */
 function toPublicBook(book) {
   if (!book) return null;
   const out = {};
@@ -158,7 +155,7 @@ function toPublicBooks(books) {
   return (books || []).map(toPublicBook);
 }
 
-/** Last sync log, or null if no sync has run yet. */
+/** سجل آخر مزامنة، أو null إن لم تجرِ مزامنة بعد. */
 function readSyncLog() {
   return readJsonFile(SYNC_LOG_PATH, null);
 }
@@ -168,7 +165,7 @@ function writeSyncLog(entry) {
   return entry;
 }
 
-/** Local-only Drive manifest. Missing file => empty manifest. */
+/** مانيفست Drive المحلي فقط. ملف مفقود => مانيفست فارغ. */
 function readManifest() {
   const raw = readJsonFile(MANIFEST_PATH, null);
   if (raw && typeof raw === 'object' && raw.files && typeof raw.files === 'object') return raw;
