@@ -3,24 +3,25 @@
 /**
  * upload.js — POST /api/books/upload
  *
- * Uploads a PDF from the browser straight into the Drive library folder,
- * then registers it in the local catalog so the site serves it immediately.
- * Flow: file (multipart) -> category subfolder on Drive (created if missing)
- * -> drive.files.create -> catalog + manifest update -> public book JSON.
+ * يرفع PDF من المتصفح مباشرة إلى مجلد المكتبة على Drive، ثم يسجّله
+ * في الكتالوج المحلي فتقدّمه المنصة فوراً.
+ * التدفق: الملف (multipart) -> مجلد التصنيف على Drive (يُنشأ إن غاب)
+ * -> drive.files.create -> تحديث الكتالوج + المانيفست -> JSON الكتاب العام.
  *
- * Validation: PDF only (mime + .pdf extension), max 100 MB, category is a
- * plain folder name (no slashes). Drive file ids stay internal, like the
- * rest of the sync code. Requires Drive auth (service account with Editor
- * access to the library folder, or OAuth credentials).
+ * التحقق: PDF فقط (mime + امتداد ‎.pdf)، حد أقصى 100 ميجا، التصنيف اسم
+ * مجلد عادي (بلا شرطات مائلة). ids ملفات Drive تبقى داخلية، مثل باقي
+ * كود المزامنة. يتطلب مصادقة Drive (OAuth بحساب المالك أولاً، لأن
+ * حساب الخدمة لا حصة تخزين له فيرفع بـ 403).
  */
 const express = require('express');
 const multer = require('multer');
 const { Readable } = require('stream');
 const db = require('./db');
 const drive = require('./drive');
+const { requirePermission } = require('./accounts');
 
 const router = express.Router();
-const MAX_BYTES = 100 * 1024 * 1024; // 100 MB
+const MAX_BYTES = 100 * 1024 * 1024; // 100 ميجا
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -67,7 +68,10 @@ function nextBookId(books) {
   return `b${max + 1}`;
 }
 
-router.post('/api/books/upload', upload.single('file'), async (req, res, next) => {
+// الرفع إدارة كتب — يتطلب دخولاً وصلاحية manageBooks (أدمن أو مساعد مفعّل).
+// المصادقة قبل multer عمداً: الطلبات بلا صلاحية تُرفض قبل تحليل الملف.
+// (الأصل كان بلا مصادقة إطلاقاً — ثغرة S-01؛ أُصلحت هنا قبل النشر.)
+router.post('/api/books/upload', requirePermission('manageBooks'), upload.single('file'), async (req, res, next) => {
   try {
     const folderId = process.env.DRIVE_ROOT_FOLDER_ID;
     if (!folderId) return res.status(503).json({ error: 'Drive folder is not configured on this server.' });
@@ -125,7 +129,7 @@ router.post('/api/books/upload', upload.single('file'), async (req, res, next) =
   }
 });
 
-// Multer errors (too big / wrong type) as clean JSON.
+// أخطاء multer (كبير جداً / نوع خاطئ) كـ JSON نظيف.
 router.use((err, req, res, next) => {
   if (err && err.code === 'LIMIT_FILE_SIZE') {
     return res.status(413).json({ error: 'The file is too large (max 100 MB).' });
