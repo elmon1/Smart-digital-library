@@ -1,96 +1,42 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="dark">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>الشات — المكتبة الرقمية الذكية</title><meta name="description" content="غرفة شات المكتبة — بلا أرقام، والصور بموافقة الأدمن."><meta property="og:title" content="الشات — المكتبة الرقمية الذكية"><meta property="og:description" content="غرفة شات المكتبة — بلا أرقام، والصور بموافقة الأدمن."><meta property="og:type" content="website"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12100e"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="assets/css/style.css"></head>
-<body><header class="site-header"><div class="wrap header-in"><a class="brand" href="index.html"><span class="brand-mark">م</span><span><strong>المكتبة الرقمية الذكية</strong><small>مكتبتك الخاصة — ٥ كتب • رعب</small></span></a><nav class="main-nav" id="mainNav"><a href="index.html" class="">الرئيسية</a><a href="books.html" class="">الكتب</a><a href="search.html" class="">بحث متقدم</a><a href="librarian.html" class="">أمين المكتبة</a><a href="authors.html" class="">المؤلفون</a><a href="favorites.html" class="">المفضلة</a><a href="reading-list.html" class="">اقرأ لاحقاً</a><a href="history.html" class="">سجل القراءة</a><a href="about.html" class="">عن المكتبة</a><a href="auth.html" class="">الدخول</a><a href="chat.html" class="active">الشات</a><a href="tasks.html" class="">المهام</a><a href="achievements.html" class="">الإنجازات</a><a href="bookmarks.html" class="">إشاراتي</a><a href="admin.html" class="">الإدارة</a></nav><div class="header-actions"><span id="authArea"></span><button id="uploadBtn" class="btn ghost" type="button" aria-label="رفع كتاب">⬆ <span>رفع كتاب</span></button><button id="themeToggle" class="btn ghost" type="button" aria-label="تبديل المظهر">🌓 <span>فاتح / داكن</span></button><button class="btn ghost nav-toggle" type="button" onclick="document.getElementById('mainNav').classList.toggle('open')" aria-label="القائمة">☰</button></div></div></header>
+<title>الشات — المكتبة الرقمية الذكية</title><meta name="description" content="غرفة شات المكتبة — بلا أرقام، والصور بموافقة الأدمن.">
+<meta property="og:title" content="الشات — المكتبة الرقمية الذكية"><meta property="og:description" content="غرفة شات المكتبة — بلا أرقام، والصور بموافقة الأدمن."><meta property="og:type" content="website">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#14100e">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("sdl_theme")||"dark")}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/design.css"><link rel="stylesheet" href="assets/css/chat.css">
+</head>
+<body data-page="chat">
+<header class="site-header"><div class="wrap header-in"><a class="brand" href="index.html"><span class="brand-mark">م</span><span><strong>المكتبة الرقمية الذكية</strong><small>مكتبتك الخاصة — ٥ كتب • رعب</small></span></a><nav class="main-nav" id="mainNav"><a href="index.html" class="">الرئيسية</a><a href="books.html" class="">الكتب</a><a href="search.html" class="">بحث متقدم</a><a href="librarian.html" class="">أمين المكتبة</a><a href="authors.html" class="">المؤلفون</a><a href="favorites.html" class="">المفضلة</a><a href="reading-list.html" class="">اقرأ لاحقاً</a><a href="history.html" class="">سجل القراءة</a><a href="about.html" class="">عن المكتبة</a><a href="auth.html" class="">الدخول</a><a href="chat.html" class="active">الشات</a><a href="tasks.html" class="">المهام</a><a href="achievements.html" class="">الإنجازات</a><a href="bookmarks.html" class="">إشاراتي</a><a href="admin.html" class="">الإدارة</a></nav><div class="header-actions"><span id="authArea"></span><label class="btn ghost upload-label" aria-label="رفع كتاب">⬆ <span>رفع كتاب</span><input id="uploadInput" type="file" accept=".pdf,application/pdf"></label><button id="themeToggle" class="btn ghost" type="button" aria-label="تبديل المظهر">🌓 <span>فاتح / داكن</span></button><button class="btn ghost nav-toggle" type="button" aria-label="القائمة">☰</button></div></div></header>
 <main class="wrap">
+
 <div class="wa">
-  <div class="wa-head">
-    <span class="wa-avatar">م</span>
-    <div class="wa-head-text"><strong>شات المكتبة</strong><small id="waStatus">غرفة جماعية • بلا أرقام</small></div>
-    <button class="btn ghost small" type="button" id="waRulesBtn">القواعد</button>
-  </div>
-  <div class="wa-rules" id="waRules">ممنوع كتابة أي أرقام في الرسائل، والصور المرفوعة تظهر بعد موافقة الأدمن. يمكنك إرفاق غلاف كتاب من المكتبة مع رسالتك.</div>
-  <div id="chatNeedLogin" class="empty" hidden><p>سجّل دخولك أولاً للمشاركة في الشات. <a class="btn" href="auth.html">الدخول</a></p></div>
-  <div id="chatBox">
-    <div id="chatList" class="wa-list"></div>
-    <p class="note" id="chatNote"></p>
-    <div class="wa-composer">
-      <button class="wa-attach" type="button" id="chatAttachBtn" title="إرفاق صورة">📎</button>
-      <input id="chatText" placeholder="اكتب رسالتك هنا… (بدون أرقام)" autocomplete="off">
-      <button class="wa-send" type="button" id="chatSend" aria-label="إرسال">➤</button>
-    </div>
-    <div class="wa-tools" id="waTools" style="display:none">
-      <select id="chatBook"><option value="">📖 إرفاق غلاف كتاب…</option></select>
-      <label class="wa-imgbtn">🖼️ رفع صورة <input id="chatFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
-      <button class="btn ghost small" type="button" id="chatUploadBtn">رفع الصورة</button>
-      <span id="chatUploadMsg" class="muted"></span>
-    </div>
-  </div>
+<div class="wa-head"><span class="wa-avatar">م</span><div class="wa-head-text"><strong>شات المكتبة</strong><small id="waStatus">غرفة جماعية • بلا أرقام</small></div><button class="btn ghost small" type="button" id="waRulesBtn">القواعد</button></div>
+<div class="wa-rules" id="waRules">ممنوع كتابة أي أرقام في الرسائل، والصور المرفوعة تظهر بعد موافقة الأدمن. يمكنك إرفاق غلاف كتاب من المكتبة مع رسالتك.</div>
+<div id="chatNeedLogin" class="empty" hidden><p>سجّل دخولك أولاً للمشاركة في الشات. <a class="btn" href="auth.html">الدخول</a></p></div>
+<div id="chatBox">
+<div id="chatList" class="wa-list"></div>
+<p class="note" id="chatNote"></p>
+<div class="wa-composer">
+<button class="wa-attach" type="button" id="chatAttachBtn" title="إرفاق صورة أو غلاف كتاب">📎</button>
+<input id="chatText" placeholder="اكتب رسالتك هنا… (بدون أرقام)" autocomplete="off">
+<button class="wa-send" type="button" id="chatSend" aria-label="إرسال">➤</button>
 </div>
-<script>
-let chatTimer=null, myId=null, lastCount=0;
-function waTime(iso){try{const d=new Date(iso);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}catch(e){return ""}}
-function waDateChip(iso){const d=new Date(iso);const today=new Date();if(d.toDateString()===today.toDateString())return "اليوم";const y=new Date(today);y.setDate(y.getDate()-1);if(d.toDateString()===y.toDateString())return "أمس";return d.toLocaleDateString("ar-EG")}
-function bubbleHTML(m){
-  const out=m.userId===myId;
-  const colors=["#e91e63","#9c27b0","#3f51b5","#009688","#ff9800","#795548"];
-  const ci=((m.userId||"").charCodeAt(1)||0)%colors.length;
-  let inner="";
-  if(!out)inner+='<div class="wa-name" style="color:'+colors[ci]+'">'+esc(m.userName)+'</div>';
-  if(m.text)inner+='<div class="wa-text">'+esc(m.text)+'</div>';
-  if(m.imageId)inner+='<a href="'+apiUrl("/api/chat/uploads/"+m.imageId)+'" target="_blank"><img class="wa-img" src="'+apiUrl("/api/chat/uploads/"+m.imageId)+'" alt="صورة من الشات" loading="lazy"></a>';
-  if(m.bookId)inner+='<a class="wa-book" href="book.html?id='+esc(m.bookId)+'">📖 غلاف: '+esc(m.bookTitle||m.bookId)+'</a>';
-  const ticks=out?'<span class="wa-ticks'+((m.seenBy>0)?' seen':'')+'">'+((m.seenBy>0)?'✓✓':'✓')+'</span>':'';
-  inner+='<span class="wa-time">'+waTime(m.createdAt)+' '+ticks+'</span>';
-  return '<div class="wa-msg'+(out?' out':'')+'">'+inner+'</div>';
-}
-async function loadChat(scroll){
-  try{
-    const msgs=await apiGet("/api/chat/messages");
-    const el=document.getElementById("chatList");
-    const nearBottom=el.scrollHeight-el.scrollTop-el.clientHeight<120;
-    let html="",lastDay="";
-    for(const m of msgs){
-      const day=(m.createdAt||"").slice(0,10);
-      if(day!==lastDay){html+='<div class="wa-day">'+esc(waDateChip(m.createdAt))+'</div>';lastDay=day}
-      html+=bubbleHTML(m);
-    }
-    el.innerHTML=msgs.length?html:'<div class="empty">لا توجد رسائل بعد — كن أول من يرحّب!</div>';
-    if(scroll||nearBottom||msgs.length!==lastCount)el.scrollTop=el.scrollHeight;
-    lastCount=msgs.length;
-    document.getElementById("waStatus").textContent="غرفة جماعية • "+msgs.length+" رسالة • بلا أرقام";
-    // Read receipt: tell the server we displayed up to the last message.
-    if(msgs.length&&myId){const last=msgs[msgs.length-1];apiPost("/api/chat/seen",{lastId:last.id}).catch(()=>{})}
-  }catch(e){document.getElementById("chatNote").textContent=e.message}
-}
-document.addEventListener("DOMContentLoaded",async()=>{
-  if(!requireLogin())return;
-  const me=await currentUser();myId=me&&me.id;
-  await loadBooks();
-  const sel=document.getElementById("chatBook");
-  BOOKS.forEach(b=>{const o=document.createElement("option");o.value=b.id;o.textContent="📖 "+b.title;sel.appendChild(o)});
-  await loadChat(true);chatTimer=setInterval(()=>loadChat(false),5000);
-  const send=async()=>{
-    const t=document.getElementById("chatText").value;
-    if(!t.trim())return;
-    if(/[0-9٠-٩]/.test(t)){document.getElementById("chatNote").textContent="⚠ الرسائل لا تقبل الأرقام — احذف الأرقام أولاً.";return}
-    try{await apiPost("/api/chat/messages",{text:t,bookId:sel.value||undefined});document.getElementById("chatText").value="";sel.value="";document.getElementById("chatNote").textContent="";await loadChat(true)}
-    catch(e){document.getElementById("chatNote").textContent=e.message}};
-  document.getElementById("chatSend").onclick=send;
-  document.getElementById("chatText").addEventListener("keydown",e=>{if(e.key==="Enter")send()});
-  document.getElementById("waRulesBtn").onclick=()=>{const r=document.getElementById("waRules");r.style.display=r.style.display==="none"?"block":"none"};
-  document.getElementById("chatAttachBtn").onclick=()=>{const t=document.getElementById("waTools");t.style.display=t.style.display==="none"?"flex":"none"};
-  document.getElementById("chatBook").onchange=()=>{if(document.getElementById("chatBook").value)document.getElementById("chatText").focus()};
-  document.getElementById("chatUploadBtn").onclick=async()=>{
-    const f=document.getElementById("chatFile").files[0];const m=document.getElementById("chatUploadMsg");
-    if(!f){m.textContent="اختر صورة أولاً.";return}
-    const fd=new FormData();fd.append("file",f);
-    try{const r=await fetch(apiUrl("/api/chat/upload"),{method:"POST",headers:{Authorization:"Bearer "+getToken()},body:fd});
-      const d=await r.json();if(!r.ok)throw new Error(d.error||("HTTP "+r.status));
-      m.textContent="تم الرفع — الصورة بانتظار موافقة الأدمن قبل ظهورها.";document.getElementById("chatFile").value=""}
-    catch(e){m.textContent=e.message}};
-});
-</script>
-</main><footer class="site-footer"><div class="wrap foot-grid"><div><strong>المكتبة الرقمية الذكية</strong><p>مكتبة شخصية — الكتب نسخك الخاصة، للاستخدام الشخصي فقط، ولا يجوز إعادة توزيعها.</p></div><div><h4>تصفح</h4><p><a href="books.html">كل الكتب</a> • <a href="category.html?cat=رعب">رعب</a> • <a href="authors.html">المؤلفون</a> • <a href="search.html">بحث متقدم</a></p><p><a href="favorites.html">المفضلة</a> • <a href="reading-list.html">اقرأ لاحقاً</a> • <a href="history.html">سجل القراءة</a></p></div><div><h4>المكتبة</h4><p><a href="about.html">عن المكتبة</a> • <a href="contact.html">تواصل معنا</a> • <a href="privacy.html">الخصوصية</a> • <a href="terms.html">الشروط</a> • <a href="admin.html">الإدارة</a></p><p class="muted">٥ كتب • تصنيف واحد: رعب • صيغة PDF</p></div></div><div class="wrap foot-bottom"><span>© 2026 المكتبة الرقمية الذكية</span><span id="footCount"></span></div></footer>
-<script src="assets/js/config.js"></script><script src="assets/js/app.js"></script><script src="assets/js/social.js"></script></body></html>
+<div class="wa-tools" id="waTools" style="display:none">
+<select id="chatBook"><option value="">📖 إرفاق غلاف كتاب…</option></select>
+<label class="wa-imgbtn">🖼️ رفع صورة <input id="chatFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+<button class="btn ghost small" type="button" id="chatUploadBtn">رفع الصورة</button>
+<span id="chatUploadMsg" class="muted"></span>
+</div>
+</div>
+</div>
+
+</main>
+<footer class="site-footer"><div class="wrap foot-grid"><div><strong>المكتبة الرقمية الذكية</strong><p>مكتبة شخصية — الكتب نسخك الخاصة، للاستخدام الشخصي فقط، ولا يجوز إعادة توزيعها.</p></div><div><h4>تصفح</h4><p><a href="books.html">كل الكتب</a> • <a href="category.html?cat=رعب">رعب</a> • <a href="authors.html">المؤلفون</a> • <a href="search.html">بحث متقدم</a></p><p><a href="favorites.html">المفضلة</a> • <a href="reading-list.html">اقرأ لاحقاً</a> • <a href="history.html">سجل القراءة</a></p></div><div><h4>المكتبة</h4><p><a href="about.html">عن المكتبة</a> • <a href="contact.html">تواصل معنا</a> • <a href="privacy.html">الخصوصية</a> • <a href="terms.html">الشروط</a> • <a href="admin.html">الإدارة</a></p><p class="muted">٥ كتب • تصنيف واحد: رعب • صيغة PDF</p></div></div><div class="wrap foot-bottom"><span>© 2026 المكتبة الرقمية الذكية</span><span id="footCount"></span></div></footer>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/social.js"></script>
+</body></html>
