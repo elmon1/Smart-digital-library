@@ -1,29 +1,29 @@
 'use strict';
 
 /**
- * progress.js — daily tasks, achievements, bookmarks, and reading progress.
+ * progress.js — مهام يومية، إنجازات، إشارات مرجعية، وتقدم القراءة.
  *
- *   GET  /api/tasks/daily        — today's tasks for the logged-in user
- *                                  (with completed flags + points total).
- *   POST /api/tasks/:id/complete — mark one of today's tasks complete
- *                                  (validated minimally per task type, once
- *                                  per day, awards points).
- *   GET  /api/achievements      — the 50-achievement catalog + the user's
- *                                  earned ids + progress counters.
- *   POST /api/me/progress       — { type, amount } increments a counter
- *                                  (pages_read, favorites, ...) and returns
- *                                  newly earned achievements.
- *   POST /api/me/read           — { bookId, page, pagesRead } records
- *                                  reading: increments pages_read, night_reads
- *                                  (22:00–05:00 server time), books_finished
- *                                  when the last page is reached, and today's
- *                                  page progress for the daily task.
+ *   GET  /api/tasks/daily        — مهام اليوم للمستخدم المسجَّل
+ *                                  (مع أعلام الإنجاز + مجموع النقط).
+ *   POST /api/tasks/:id/complete — تعليم مهمة من مهام اليوم منجزة
+ *                                  (تحقق أدنى حسب نوع المهمة، مرة
+ *                                  يومياً، تمنح نقطاً).
+ *   GET  /api/achievements      — كتالوج الـ 50 إنجازاً + ids المنجزة
+ *                                  للمستخدم + عدّادات التقدم.
+ *   POST /api/me/progress       — { type, amount } يزيد عدّاداً
+ *                                  (pages_read, favorites, ...) ويعيد
+ *                                  الإنجازات الممنوحة حديثاً.
+ *   POST /api/me/read           — { bookId, page, pagesRead } يسجّل
+ *                                  قراءة: يزيد pages_read، وnight_reads
+ *                                  (22:00–05:00 بتوقيت السيرفر)،
+ *                                  وbooks_finished عند بلوغ آخر صفحة،
+ *                                  وتقدم صفحات اليوم للمهمة اليومية.
  *   POST   /api/bookmarks       — { bookId, page, style: '3d'|'paper', note? }
- *   GET    /api/bookmarks       — the user's own bookmarks (with book titles).
- *   DELETE /api/bookmarks/:id   — delete one of the user's bookmarks.
+ *   GET    /api/bookmarks       — إشارات المستخدم نفسه (مع عناوين الكتب).
+ *   DELETE /api/bookmarks/:id   — حذف إشارة من إشارات المستخدم.
  *
- * Awarding is automatic: whenever a counter changes, achievements whose
- * condition is met are added to the user's earned list.
+ * المنح تلقائي: كلما تغيّر عدّاد، تُضاف للمستخدم الإنجازات التي
+ * تحقق شرطها إلى قائمة المنجزات.
  */
 const express = require('express');
 const { readAppData, writeAppData, nextId, todayStr } = require('./appdata');
@@ -43,8 +43,8 @@ const DAILY_TASKS = [
 ];
 
 function getCounters(data, userId) {
-  // Return the stored object itself (never a copy): callers mutate it and
-  // the response must reflect those mutations.
+  // تعيد الكائن المخزَّن نفسه (لا نسخة): المتصلون يعدّلونه ويجب أن
+  // تعكس الردود تلك التعديلات.
   if (!data.counters[userId] || typeof data.counters[userId] !== 'object') {
     data.counters[userId] = emptyCounters();
   }
@@ -60,10 +60,10 @@ function getTodayTasks(data, userId) {
   return data.tasks[userId][today];
 }
 
-/** Award every achievement whose condition the counters now meet. */
+/** منح كل إنجاز تحقق شرطه العدّادات الآن. */
 function checkAchievements(data, userId) {
   const counters = getCounters(data, userId);
-  // Keep the streak counter in sync with the user's login streak.
+  // إبقاء عدّاد الستريك متزامناً مع ستريك دخول المستخدم.
   const user = data.users.find((u) => u.id === userId);
   if (user) counters.streak_days = user.streak || 0;
   const earned = new Set(data.achievements[userId] || []);
@@ -89,12 +89,12 @@ function publicTask(def, state) {
   return { ...def, completed: Boolean(done), completedAt: done ? state[def.id].at : null };
 }
 
-// --- Daily tasks ------------------------------------------------------------
+// --- المهام اليومية ------------------------------------------------------------
 
 router.get('/api/tasks/daily', requireApprovedUser, (req, res) => {
   const data = req.appData;
   const state = getTodayTasks(data, req.user.id);
-  // The login task is done as soon as the user logged in today.
+  // مهمة الدخول تُنجز بمجرد دخول المستخدم اليوم.
   if (req.user.lastLoginDate === todayStr() && !state.login) {
     state.login = { completed: true, at: new Date().toISOString() };
     writeAppData(data);
@@ -117,7 +117,7 @@ router.post('/api/tasks/:id/complete', requireApprovedUser, (req, res, next) => 
       return res.status(400).json({ error: 'This task is already completed today.' });
     }
 
-    // Minimal validation per task type.
+    // تحقق أدنى حسب نوع المهمة.
     if (def.id === 'login' && req.user.lastLoginDate !== todayStr()) {
       return res.status(400).json({ error: 'Log in today first.' });
     }
@@ -167,10 +167,10 @@ router.post('/api/tasks/:id/complete', requireApprovedUser, (req, res, next) => 
   }
 });
 
-// --- Achievements -----------------------------------------------------------
+// --- الإنجازات -----------------------------------------------------------
 
 router.get('/api/achievements', (req, res) => {
-  // Optional auth: logged-in users see their earned ids and progress.
+  // مصادقة اختيارية: المسجَّلون يرون ids المنجزة وتقدمهم.
   const header = req.get('authorization') || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
   let userId = null;
@@ -223,7 +223,7 @@ router.post('/api/me/progress', requireApprovedUser, (req, res, next) => {
   }
 });
 
-// --- Reading progress --------------------------------------------------------
+// --- تقدم القراءة --------------------------------------------------------
 
 router.post('/api/me/read', requireApprovedUser, (req, res, next) => {
   try {
@@ -260,7 +260,7 @@ router.post('/api/me/read', requireApprovedUser, (req, res, next) => {
   }
 });
 
-// --- Bookmarks --------------------------------------------------------------
+// --- الإشارات المرجعية --------------------------------------------------------------
 
 router.post('/api/bookmarks', requireApprovedUser, (req, res, next) => {
   try {
